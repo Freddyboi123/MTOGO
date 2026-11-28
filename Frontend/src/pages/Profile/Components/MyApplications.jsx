@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import ui from '../../../styles/shared.module.css';
 import DriverApplication from '../../DriverApplication/DriverApplication';
 import ApplicationSwitch from './ApplicationSwitch';
@@ -10,7 +11,8 @@ const applicationTypes = [
 ];
 
 export default function MyApplications() {
-  const [type, setType] = useState('restaurant');
+  const location = useLocation();
+  const [type, setType] = useState(location.state?.applicationType ?? 'restaurant');
 
   return (
     <>
