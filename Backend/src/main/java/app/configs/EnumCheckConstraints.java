@@ -8,7 +8,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// hbm2ddl update never changes an existing check constraint, so a database made before a new enum value refuses that value
 public final class EnumCheckConstraints {
 
     private record EnumColumn(String table, String column, Class<? extends Enum<?>> type) {}
