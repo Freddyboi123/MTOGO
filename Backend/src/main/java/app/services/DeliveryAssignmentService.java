@@ -4,6 +4,7 @@ import app.daos.DeliveryStatusDAO;
 import app.dtos.DeliveryAssignmentDTO;
 import app.entities.*;
 import app.enums.DeliveryStatus;
+import app.enums.FeatureFlag;
 import app.enums.Notifications;
 import app.enums.OrderStatus;
 import app.exceptions.ApiException;
@@ -21,12 +22,21 @@ public class DeliveryAssignmentService {
     private static final int MAX_ESTIMATE_MINUTES = 240;
     private final EntityManagerFactory emf;
     private final DeliveryStatusDAO deliveryStatusDAO;
+    private final BonusCalculator bonusCalculator = new BonusCalculator();
+    private final FeatureFlagService featureFlags;
 
     // ________________________________________________________
 
     public DeliveryAssignmentService(EntityManager em) {
+        this(em, new FeatureFlagService());
+    }
+
+    // ________________________________________________________
+
+    public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags) {
         this.emf = em.getEntityManagerFactory();
         this.deliveryStatusDAO = new DeliveryStatusDAO(em);
+        this.featureFlags = featureFlags;
     }
 
     // ________________________________________________________
@@ -136,6 +146,9 @@ public class DeliveryAssignmentService {
                     delivery.setPickedUpAt(now);
                 } else if (nextDelivery == DeliveryStatus.DELIVERED) {
                     delivery.setDeliveredAt(now);
+                    if (featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) {
+                        delivery.setBonusAmount(bonusCalculator.calculate(order.getTotalExclVat(), order.getCommissionAmount()));
+                    }
                 }
                 if (order.getStatus() != nextOrder) {
                     order.setStatus(nextOrder);

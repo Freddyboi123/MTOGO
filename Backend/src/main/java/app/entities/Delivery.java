@@ -4,6 +4,7 @@ import app.enums.DeliveryStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -44,4 +45,7 @@ public class Delivery {
     private Integer minutesToDeliver;
 
     private LocalDateTime estimatedAt;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal bonusAmount;
 }
