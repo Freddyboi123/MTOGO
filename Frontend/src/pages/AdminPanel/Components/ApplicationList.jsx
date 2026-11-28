@@ -1,15 +1,37 @@
 import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
 import styles from '../AdminPanel.module.css';
+import useTexts from '../../../language/useTexts';
+
+const applicationListTexts = {
+  da: {
+    title: 'Restaurantansøgninger',
+    name: 'Navn / ansøger',
+    received: 'Modtaget',
+    status: 'Status',
+    showing: 'Viser',
+    showingEnd: 'ansøgninger  ·  Nyeste først'
+  },
+  en: {
+    title: 'Restaurant applications',
+    name: 'Name / applicant',
+    received: 'Received',
+    status: 'Status',
+    showing: 'Showing',
+    showingEnd: 'applications  ·  Newest first'
+  }
+};
 
 export default function ApplicationList({ applications, selectedId, statusLabels, statusTagClasses, onSelect }) {
+  const texts = useTexts(applicationListTexts);
+
   return (
     <div className={styles.listPanel}>
-      <h2 className={styles.listTitle}>Restaurantansøgninger</h2>
+      <h2 className={styles.listTitle}>{texts.title}</h2>
       <div className={styles.listHead}>
-        <span>Navn / ansøger</span>
-        <span>Modtaget</span>
-        <span>Status</span>
+        <span>{texts.name}</span>
+        <span>{texts.received}</span>
+        <span>{texts.status}</span>
       </div>
       {applications.map((application) => (
         <div
@@ -28,7 +50,7 @@ export default function ApplicationList({ applications, selectedId, statusLabels
         </div>
       ))}
       <p className={cx(ui.fieldHint, styles.listFoot)}>
-        Viser {applications.length} ansøgninger  ·  Nyeste først
+        {texts.showing} {applications.length} {texts.showingEnd}
       </p>
     </div>
   );

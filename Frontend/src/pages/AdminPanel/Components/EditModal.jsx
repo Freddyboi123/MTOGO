@@ -3,6 +3,24 @@ import Modal from '../../../components/Modal';
 import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
 import styles from '../AdminPanel.module.css';
+import useTexts from '../../../language/useTexts';
+
+const modalTexts = {
+  da: {
+    cancel: 'Annuller',
+    saving: 'Gemmer…',
+    save: 'Gem ændringer',
+    working: 'Arbejder…',
+    reasonMissing: 'Skriv en begrundelse, før du fortsætter.'
+  },
+  en: {
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    save: 'Save changes',
+    working: 'Working…',
+    reasonMissing: 'Write a reason before you continue.'
+  }
+};
 
 export default function EditModal({ title, subtitle, fields, initial, onSave, onClose }) {
   const [values, setValues] = useState(() =>
@@ -10,6 +28,7 @@ export default function EditModal({ title, subtitle, fields, initial, onSave, on
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const texts = useTexts(modalTexts);
 
   function change(key, value) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -36,7 +55,7 @@ export default function EditModal({ title, subtitle, fields, initial, onSave, on
       footer={
         <>
           <button type="button" className={cx(ui.btn, ui.btnOutline, ui.btnSmall)} onClick={onClose}>
-            Annuller
+            {texts.cancel}
           </button>
           <button
             type="submit"
@@ -44,7 +63,7 @@ export default function EditModal({ title, subtitle, fields, initial, onSave, on
             className={cx(ui.btn, ui.btnDark, ui.btnSmall)}
             disabled={saving}
           >
-            {saving ? 'Gemmer…' : 'Gem ændringer'}
+            {saving ? texts.saving : texts.save}
           </button>
         </>
       }

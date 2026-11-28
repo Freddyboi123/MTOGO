@@ -1,7 +1,15 @@
 import { useEffect } from 'react';
 import styles from '../AdminPanel.module.css';
+import useTexts from '../../../language/useTexts';
+
+const closeTexts = {
+  da: { close: 'Luk besked' },
+  en: { close: 'Close message' }
+};
 
 export default function Notice({ notice, onClose }) {
+  const texts = useTexts(closeTexts);
+
   useEffect(() => {
     if (!notice) return undefined;
     const timer = setTimeout(onClose, 7000);
@@ -21,7 +29,7 @@ export default function Notice({ notice, onClose }) {
         <strong>{notice.title}</strong>
         {notice.text && <p>{notice.text}</p>}
       </div>
-      <button className={styles.feedbackClose} onClick={onClose} aria-label="Luk besked">
+      <button className={styles.feedbackClose} onClick={onClose} aria-label={texts.close}>
         ×
       </button>
     </div>
