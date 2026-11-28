@@ -1,5 +1,6 @@
 package app.services;
 
+import app.daos.BannedEmailDAO;
 import app.daos.DeliveryAgentDAO;
 import app.daos.DriverApplicationDAO;
 import app.daos.UserDAO;
@@ -28,21 +29,23 @@ public class DriverApplicationService {
     private final DriverApplicationDAO applicationDAO;
     private final DeliveryAgentDAO agentDAO;
     private final UserDAO userDAO;
+    private final BannedEmailDAO bannedEmailDAO;
     private final DriverApplicationMapper applicationMapper = new DriverApplicationMapper();
     private final MailService mailService = new MailService();
 
     // ________________________________________________________
 
     public DriverApplicationService() {
-        this(new DriverApplicationDAO(Setup.em), new DeliveryAgentDAO(Setup.em), new UserDAO(Setup.em));
+        this(new DriverApplicationDAO(Setup.em), new DeliveryAgentDAO(Setup.em), new UserDAO(Setup.em), new BannedEmailDAO(Setup.em));
     }
 
     // ________________________________________________________
 
-    public DriverApplicationService(DriverApplicationDAO applicationDAO, DeliveryAgentDAO agentDAO, UserDAO userDAO) {
+    public DriverApplicationService(DriverApplicationDAO applicationDAO, DeliveryAgentDAO agentDAO, UserDAO userDAO, BannedEmailDAO bannedEmailDAO) {
         this.applicationDAO = applicationDAO;
         this.agentDAO = agentDAO;
         this.userDAO = userDAO;
+        this.bannedEmailDAO = bannedEmailDAO;
     }
 
     // ________________________________________________________
@@ -76,6 +79,7 @@ public class DriverApplicationService {
 
         fillContactDetails(dto, applicant);
         validate(dto);
+        rejectBanned(applicant.getEmail(), dto.getEmail());
 
         DriverApplication application = applicationMapper.toEntity(dto);
         application.setApplicant(applicant);
@@ -98,6 +102,7 @@ public class DriverApplicationService {
 
         fillContactDetails(dto, application.getApplicant());
         validate(dto);
+        rejectBanned(application.getApplicant().getEmail(), dto.getEmail());
 
         application.setFirstname(dto.getFirstname());
         application.setLastname(dto.getLastname());
@@ -134,6 +139,7 @@ public class DriverApplicationService {
         }
 
         if (decision == ApplicationStatus.APPROVED) {
+            rejectBanned(application.getApplicant() == null ? null : application.getApplicant().getEmail(), application.getEmail());
             createDeliveryAgent(application);
         }
 
@@ -182,6 +188,16 @@ public class DriverApplicationService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    // ________________________________________________________
+
+    private void rejectBanned(String... emails) {
+        for (String email : emails) {
+            if (!isBlank(email) && bannedEmailDAO.existsByEmail(email.trim().toLowerCase())) {
+                throw new ApiException(403, Notifications.DRIVER_APPLICATION_BANNED.getDisplayName());
+            }
+        }
     }
 
     // ________________________________________________________
