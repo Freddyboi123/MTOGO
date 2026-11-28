@@ -15,7 +15,9 @@ public final class HibernateConfig {
         if (emf == null) {
             synchronized (HibernateConfig.class) {
                 if (emf == null) {
-                    emf = HibernateEmfBuilder.build(buildProps());
+                    EntityManagerFactory created = HibernateEmfBuilder.build(buildProps());
+                    EnumCheckConstraints.sync(created);
+                    emf = created;
                 }
             }
         }
