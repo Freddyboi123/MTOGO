@@ -63,12 +63,28 @@ Configuration is read from `Backend/src/main/resources/config.properties`. The f
 | `TOKEN_EXPIRE_TIME` | JWT lifetime |
 | `SECRET_KEY` | JWT signing key |
 | `COMPANY_NAME` | Name used in emails (default `MTOGO`) |
-| `SMTP_USERNAME` | SMTP login, e.g. the Gmail address mail is sent from |
-| `SMTP_PASSWORD` | SMTP password (for Gmail, an app password) |
-| `SMTP_FROM` | Optional sender address, if it differs from `SMTP_USERNAME` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_AUTH`, `SMTP_STARTTLS`, `SMTP_TIMEOUT` | Optional, default to Gmail (`smtp.gmail.com:587` with STARTTLS) |
+| `SMTP_USERNAME` | SMTP login (for Brevo, the SMTP login from the Brevo account) |
+| `SMTP_PASSWORD` | SMTP password (for Brevo, an SMTP key, not an API key) |
+| `SMTP_FROM` | Sender address, if it differs from `SMTP_USERNAME`. With Brevo it must be a verified sender |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_AUTH`, `SMTP_STARTTLS`, `SMTP_TIMEOUT` | Optional. They default to Gmail (`smtp.gmail.com:587` with STARTTLS), so production sets them to Brevo |
 
 Locally (`DEPLOYED=false`), mail sends through the real SMTP server once `SMTP_USERNAME` and `SMTP_PASSWORD` are set. Links in emails point to `http://localhost:<PORT>` and `FRONTEND_URL` (default `http://localhost:5173`).
+
+### Mail in production (Brevo)
+
+Production sends mail through Brevo's SMTP relay and not through Gmail. DigitalOcean blocks the usual SMTP ports on droplets, so the server cannot reach Gmail. `SMTP_PORT` must therefore be set, because the default is Gmail's port.
+
+The settings on the server:
+
+```
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=<port>
+SMTP_USERNAME=<SMTP login from Brevo>
+SMTP_PASSWORD=<SMTP key from Brevo>
+SMTP_FROM=<verified sender in Brevo>
+```
+
+The SMTP login and key are found in Brevo under Settings, SMTP & API. The sender address has to be verified in Brevo before mail can be sent from it. The code needs no changes, because `MailService` reads all of these settings from the environment.
 
 Build and test:
 
