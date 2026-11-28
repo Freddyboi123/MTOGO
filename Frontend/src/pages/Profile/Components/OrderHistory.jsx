@@ -6,56 +6,83 @@ import DataTable from '../../../components/DataTable';
 import OrderDetailsModal from './OrderDetailsModal';
 import ui from '../../../styles/shared.module.css';
 import styles from '../Profile.module.css';
+import useTexts from '../../../language/useTexts';
 
-const orderHistoryTexts = {
-  title: 'Ordrehistorik',
-  hint: 'Her kan du se dine tidligere ordrer.',
-  loading: 'Henter dine ordrer…',
-  error: 'Dine ordrer kunne ikke hentes.',
-  empty: 'Du har ikke bestilt noget endnu.',
-  statusChangedPrefix: 'Din ordre fra',
-  statusChangedMiddle: 'er nu:',
-  columns: {
-    date: 'Dato',
-    restaurant: 'Restaurant',
-    total: 'Beløb',
-    status: 'Status'
+const orderHistoryTranslations = {
+  da: {
+    title: 'Ordrehistorik',
+    hint: 'Her kan du se dine tidligere ordrer.',
+    loading: 'Henter dine ordrer…',
+    error: 'Dine ordrer kunne ikke hentes.',
+    empty: 'Du har ikke bestilt noget endnu.',
+    statusChangedPrefix: 'Din ordre fra',
+    statusChangedMiddle: 'er nu:',
+    columns: {
+      date: 'Dato',
+      restaurant: 'Restaurant',
+      total: 'Beløb',
+      status: 'Status'
+    }
+  },
+  en: {
+    title: 'Order history',
+    hint: 'Here you can see your earlier orders.',
+    loading: 'Loading your orders…',
+    error: 'Your orders could not be loaded.',
+    empty: 'You have not ordered anything yet.',
+    statusChangedPrefix: 'Your order from',
+    statusChangedMiddle: 'is now:',
+    columns: {
+      date: 'Date',
+      restaurant: 'Restaurant',
+      total: 'Amount',
+      status: 'Status'
+    }
   }
 };
 
-const orderStatusLabels = {
-  RECEIVED: 'Ny ordre',
-  PENDING: 'Afventer',
-  ACCEPTED: 'Accepteret',
-  PREPARING: 'Tilberedes',
-  READY_FOR_PICKUP: 'Klar til afhentning',
-  OUT_FOR_DELIVERY: 'På vej',
-  DELIVERED: 'Leveret',
-  CANCELLED: 'Annulleret'
+const orderStatusTexts = {
+  da: {
+    RECEIVED: 'Ny ordre',
+    PENDING: 'Afventer',
+    ACCEPTED: 'Accepteret',
+    PREPARING: 'Tilberedes',
+    READY_FOR_PICKUP: 'Klar til afhentning',
+    OUT_FOR_DELIVERY: 'På vej',
+    DELIVERED: 'Leveret',
+    CANCELLED: 'Annulleret'
+  },
+  en: {
+    RECEIVED: 'New order',
+    PENDING: 'Pending',
+    ACCEPTED: 'Accepted',
+    PREPARING: 'Being prepared',
+    READY_FOR_PICKUP: 'Ready for pickup',
+    OUT_FOR_DELIVERY: 'On the way',
+    DELIVERED: 'Delivered',
+    CANCELLED: 'Cancelled'
+  }
 };
 
-const texts = orderHistoryTexts;
 const REFRESH_MS = 30000;
 
 function formatPrice(price) {
   return `${Number(price).toLocaleString('da-DK', { maximumFractionDigits: 2 })} kr.`;
 }
 
-function statusText(status) {
-  return orderStatusLabels[status] ?? status;
+function orderColumns(texts, statusText) {
+  return [
+    {
+      key: 'createdAt',
+      label: texts.columns.date,
+      render: (order) =>
+        order.createdAt ? new Date(order.createdAt).toLocaleDateString('da-DK', { dateStyle: 'medium' }) : ''
+    },
+    { key: 'restaurantName', label: texts.columns.restaurant },
+    { key: 'total', label: texts.columns.total, render: (order) => formatPrice(order.total) },
+    { key: 'status', label: texts.columns.status, render: (order) => statusText(order.status) }
+  ];
 }
-
-const columns = [
-  {
-    key: 'createdAt',
-    label: texts.columns.date,
-    render: (order) =>
-      order.createdAt ? new Date(order.createdAt).toLocaleDateString('da-DK', { dateStyle: 'medium' }) : ''
-  },
-  { key: 'restaurantName', label: texts.columns.restaurant },
-  { key: 'total', label: texts.columns.total, render: (order) => formatPrice(order.total) },
-  { key: 'status', label: texts.columns.status, render: (order) => statusText(order.status) }
-];
 
 export default function OrderHistory() {
   const [orders, setOrders] = useState([]);
@@ -64,6 +91,10 @@ export default function OrderHistory() {
   const [selectedId, setSelectedId] = useState(null);
   const previousOrders = useRef([]);
   const orderStatus = useFeatureFlag('orderStatus');
+  const texts = useTexts(orderHistoryTranslations);
+  const statuses = useTexts(orderStatusTexts);
+  const statusText = (value) => statuses[value] ?? value;
+  const columns = orderColumns(texts, statusText);
 
   useEffect(() => {
     function loadOrders() {

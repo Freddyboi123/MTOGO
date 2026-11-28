@@ -2,8 +2,38 @@ import { useEffect, useState } from 'react';
 import { getProfile, saveSession, updateProfile } from '../../../utils/api';
 import AddressSearch from '../../../components/AddressSearch';
 import cx from '../../../utils/cx';
+import useTexts from '../../../language/useTexts';
 import ui from '../../../styles/shared.module.css';
 import styles from '../Profile.module.css';
+
+const profileTexts = {
+  da: {
+    noChanges: 'Der er ingen ændringer at gemme.',
+    postalCode: 'Postnummer',
+    city: 'By',
+    address: {
+      title: 'Din standardadresse',
+      hint: 'Søg efter din adresse, og vælg et af forslagene.',
+      address: 'Adresse',
+      floor: 'Etage / dør',
+      saved: 'Din leveringsadresse er gemt.',
+      save: 'Gem leveringsadresse'
+    }
+  },
+  en: {
+    noChanges: 'There are no changes to save.',
+    postalCode: 'Postcode',
+    city: 'City',
+    address: {
+      title: 'Your default address',
+      hint: 'Search for your address, and pick one of the suggestions.',
+      address: 'Address',
+      floor: 'Floor / door',
+      saved: 'Your delivery address is saved.',
+      save: 'Save delivery address'
+    }
+  }
+};
 
 const emptyAddress = { street: '', postalCode: '', city: '', floorDoor: '' };
 
@@ -14,6 +44,8 @@ export default function DeliveryAddress({ onSaved }) {
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const all = useTexts(profileTexts);
+  const texts = all.address;
 
   useEffect(() => {
     getProfile()
@@ -51,13 +83,13 @@ export default function DeliveryAddress({ onSaved }) {
     event.preventDefault();
 
     if (!address.street) {
-      setFeedback({ type: 'error', text: 'Søg efter din adresse, og vælg et af forslagene.' });
+      setFeedback({ type: 'error', text: texts.hint });
       return;
     }
 
     const body = changedFields();
     if (Object.keys(body).length === 0) {
-      setFeedback({ type: 'info', text: 'Der er ingen ændringer at gemme.' });
+      setFeedback({ type: 'info', text: all.noChanges });
       return;
     }
 
@@ -67,7 +99,7 @@ export default function DeliveryAddress({ onSaved }) {
       const res = await updateProfile(body);
       saveSession(res);
       applyUser(res.data);
-      setFeedback({ type: 'success', text: 'Din leveringsadresse er gemt.' });
+      setFeedback({ type: 'success', text: texts.saved });
       onSaved?.();
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
@@ -78,12 +110,12 @@ export default function DeliveryAddress({ onSaved }) {
 
   return (
     <form className={ui.block} onSubmit={handleSubmit}>
-      <h2>Din standardadresse</h2>
-      <p className={styles.sectionHint}>Søg efter din adresse, og vælg et af forslagene.</p>
+      <h2>{texts.title}</h2>
+      <p className={styles.sectionHint}>{texts.hint}</p>
       <div className={ui.stack}>
         <AddressSearch
           id="profile-address-search"
-          label="Adresse"
+          label={texts.address}
           text={query}
           onTextChange={setQuery}
           onSelect={handleSelect}
@@ -91,15 +123,15 @@ export default function DeliveryAddress({ onSaved }) {
         />
         <div className={ui.fieldRowThree}>
           <div className={ui.field}>
-            <label htmlFor="profile-zip">Postnummer</label>
+            <label htmlFor="profile-zip">{all.postalCode}</label>
             <input id="profile-zip" value={address.postalCode} readOnly />
           </div>
           <div className={ui.field}>
-            <label htmlFor="profile-city">By</label>
+            <label htmlFor="profile-city">{all.city}</label>
             <input id="profile-city" value={address.city} readOnly />
           </div>
           <div className={ui.field}>
-            <label htmlFor="profile-floor">Etage / dør</label>
+            <label htmlFor="profile-floor">{texts.floor}</label>
             <input
               id="profile-floor"
               value={address.floorDoor}
@@ -121,7 +153,7 @@ export default function DeliveryAddress({ onSaved }) {
         className={cx(ui.btn, ui.btnDark, ui.btnBlock, styles.save)}
         disabled={loading || saving}
       >
-        Gem leveringsadresse
+        {texts.save}
       </button>
     </form>
   );

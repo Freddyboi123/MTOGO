@@ -14,8 +14,22 @@ import MyRestaurants from './Components/MyRestaurants';
 import DeliveryPage from './Components/DeliveryPage';
 import OrderHistory from './Components/OrderHistory';
 import useFeatureFlag from '../../featureFlags/useFeatureFlag';
+import useTexts from '../../language/useTexts';
 
 const DELIVERY_PAGE = 'Delivery page';
+
+const profileTexts = {
+  da: {
+    eyebrow: 'Din MTOGO-konto',
+    title: 'Min profil',
+    lead: 'Dine oplysninger, dine adresser og dine næste muligheder.'
+  },
+  en: {
+    eyebrow: 'Your MTOGO account',
+    title: 'My profile',
+    lead: 'Your details, your addresses and your next options.'
+  }
+};
 
 const profileSections = [
   'Personlige oplysninger',
@@ -40,6 +54,7 @@ export default function Profile() {
   const [section, setSection] = useState(location.state?.section ?? profileSections[0]);
   const [, setVersion] = useState(0);
   const navigate = useNavigate();
+  const texts = useTexts(profileTexts);
 
   useEffect(() => {
     refreshUser()
@@ -57,10 +72,10 @@ export default function Profile() {
       <SiteHeader />
 
       <section className={cx(ui.page, styles.intro)}>
-        <p className={ui.eyebrow}>Din MTOGO-konto</p>
-        <h1 className={styles.title}>Min profil</h1>
+        <p className={ui.eyebrow}>{texts.eyebrow}</p>
+        <h1 className={styles.title}>{texts.title}</h1>
         <p className={cx(ui.lead, styles.lead)}>
-          Dine oplysninger, dine adresser og dine næste muligheder.
+          {texts.lead}
         </p>
       </section>
 

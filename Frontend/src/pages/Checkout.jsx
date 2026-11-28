@@ -7,41 +7,77 @@ import ui from '../styles/shared.module.css';
 import styles from './Checkout.module.css';
 import { isLoggedIn, placeOrder } from '../utils/api';
 import useBasket from '../basket/useBasket';
+import useTexts from '../language/useTexts';
 
-const checkoutTexts = {
-  back: '← Tilbage til menuen',
-  title: 'Lige om lidt er der mad.',
-  crumbs: 'Kurv   →   Levering   →   Betaling',
-  crumbsNote: 'Sikker betaling · Alle priser er inkl. moms',
-  deliveryTitle: '01  Levering',
-  street: 'Adresse',
-  postalCode: 'Postnummer',
-  city: 'By',
-  paymentTitle: '02  Betaling',
-  paymentNote: 'Betalingen er simuleret i denne version.',
-  summaryTitle: 'Din bestilling',
-  total: 'I alt',
-  pay: 'Betal og bestil',
-  sending: 'Bestiller…',
-  terms: 'Ved at bestille accepterer du handelsbetingelserne.',
-  hint: 'Inkl. levering og moms · Ingen ekstra gebyrer',
-  emptyTitle: 'Din kurv er tom.',
-  emptyLink: 'Find en restaurant →',
-  loginRequired: 'Du skal være logget ind for at bestille.',
-  login: 'Log ind',
-  signUp: 'Opret konto',
-  addressRequired: 'Udfyld adresse, postnummer og by.',
-  paymentFailed: 'Betalingen blev afvist. Der er ikke oprettet nogen ordre.',
-  failed: 'Ordren kunne ikke oprettes. Prøv igen om lidt.',
-  confirmedTitle: 'Tak for din bestilling.',
-  orderNumber: 'Ordrenummer',
-  confirmedTotal: 'Betalt',
-  confirmedNote: 'Restauranten har modtaget din ordre.',
-  more: 'Bestil mere →'
+const checkoutTranslations = {
+  da: {
+    back: '← Tilbage til menuen',
+    title: 'Lige om lidt er der mad.',
+    crumbs: 'Kurv   →   Levering   →   Betaling',
+    crumbsNote: 'Sikker betaling · Alle priser er inkl. moms',
+    deliveryTitle: '01  Levering',
+    street: 'Adresse',
+    postalCode: 'Postnummer',
+    city: 'By',
+    paymentTitle: '02  Betaling',
+    paymentNote: 'Betalingen er simuleret i denne version.',
+    summaryTitle: 'Din bestilling',
+    total: 'I alt',
+    pay: 'Betal og bestil',
+    sending: 'Bestiller…',
+    terms: 'Ved at bestille accepterer du handelsbetingelserne.',
+    hint: 'Inkl. levering og moms · Ingen ekstra gebyrer',
+    emptyTitle: 'Din kurv er tom.',
+    emptyLink: 'Find en restaurant →',
+    loginRequired: 'Du skal være logget ind for at bestille.',
+    login: 'Log ind',
+    signUp: 'Opret konto',
+    addressRequired: 'Udfyld adresse, postnummer og by.',
+    paymentFailed: 'Betalingen blev afvist. Der er ikke oprettet nogen ordre.',
+    failed: 'Ordren kunne ikke oprettes. Prøv igen om lidt.',
+    confirmedTitle: 'Tak for din bestilling.',
+    orderNumber: 'Ordrenummer',
+    confirmedTotal: 'Betalt',
+    confirmedNote: 'Restauranten har modtaget din ordre.',
+    more: 'Bestil mere →',
+    card: 'Betalingskort'
+  },
+  en: {
+    back: '← Back to the menu',
+    title: 'Food is on its way soon.',
+    crumbs: 'Basket   →   Delivery   →   Payment',
+    crumbsNote: 'Secure payment · All prices include VAT',
+    deliveryTitle: '01  Delivery',
+    street: 'Address',
+    postalCode: 'Postcode',
+    city: 'City',
+    paymentTitle: '02  Payment',
+    paymentNote: 'The payment is simulated in this version.',
+    summaryTitle: 'Your order',
+    total: 'Total',
+    pay: 'Pay and order',
+    sending: 'Ordering…',
+    terms: 'By ordering you accept the terms of sale.',
+    hint: 'Incl. delivery and VAT · No extra fees',
+    emptyTitle: 'Your basket is empty.',
+    emptyLink: 'Find a restaurant →',
+    loginRequired: 'You must be logged in to order.',
+    login: 'Log in',
+    signUp: 'Sign up',
+    addressRequired: 'Fill in address, postcode and city.',
+    paymentFailed: 'The payment was declined. No order has been created.',
+    failed: 'The order could not be created. Please try again shortly.',
+    confirmedTitle: 'Thank you for your order.',
+    orderNumber: 'Order number',
+    confirmedTotal: 'Paid',
+    confirmedNote: 'The restaurant has received your order.',
+    more: 'Order more →',
+    card: 'Payment card'
+  }
 };
 
 const paymentMethods = [
-  { id: 'kort', title: 'Betalingskort', note: 'Visa / Mastercard' },
+  { id: 'kort', note: 'Visa / Mastercard' },
   { id: 'mobilepay', title: 'MobilePay', note: null }
 ];
 
@@ -49,7 +85,7 @@ function formatPrice(price) {
   return `${Number(price).toLocaleString('da-DK', { maximumFractionDigits: 2 })} kr.`;
 }
 
-function errorMessage(error) {
+function errorMessage(error, checkoutTexts) {
   if (error.status === 402) return checkoutTexts.paymentFailed;
   if (error.status === 401 || error.status === 403) return checkoutTexts.loginRequired;
   if (error.status === 400 && error.message) return error.message;
@@ -64,6 +100,7 @@ export default function Checkout() {
   const [error, setError] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const loggedIn = isLoggedIn();
+  const checkoutTexts = useTexts(checkoutTranslations);
 
   function updateAddress(field, value) {
     setAddress((current) => ({ ...current, [field]: value }));
@@ -89,7 +126,7 @@ export default function Checkout() {
         setConfirmation({ id: response.data.id, total: response.data.total });
         clear();
       })
-      .catch((e) => setError(errorMessage(e)))
+      .catch((e) => setError(errorMessage(e, checkoutTexts)))
       .finally(() => setStatus('idle'));
   }
 
@@ -207,7 +244,7 @@ export default function Checkout() {
                   onClick={() => setMethod(option.id)}
                 >
                   <strong>
-                    {option.id === method ? '●' : '○'} {option.title}
+                    {option.id === method ? '●' : '○'} {option.title ?? checkoutTexts.card}
                   </strong>
                   {option.note && <span>{option.note}</span>}
                 </button>

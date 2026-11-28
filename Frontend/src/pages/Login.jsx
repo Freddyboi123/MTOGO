@@ -3,8 +3,50 @@ import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
 import { login, resendVerify, saveSession } from '../utils/api';
 import cx from '../utils/cx';
+import useTexts from '../language/useTexts';
 import ui from '../styles/shared.module.css';
 import styles from './Auth.module.css';
+
+const authTexts = {
+  da: {
+    email: 'E-mail',
+    emailPlaceholder: 'din@email.dk',
+    password: 'Adgangskode',
+    show: 'Vis',
+    hide: 'Skjul',
+    login: {
+      eyebrow: 'Velkommen tilbage',
+      title: 'Godt at se dig igen.',
+      lead: 'Log ind, og find noget, du har lyst til.',
+      passwordPlaceholder: 'Indtast din adgangskode',
+      remember: 'Husk mig',
+      forgot: 'Glemt adgangskode?',
+      resend: 'Send bekræftelsesmail igen',
+      submit: 'Log ind',
+      newHere: 'Ny hos MTOGO?',
+      signUp: 'Opret en konto'
+    }
+  },
+  en: {
+    email: 'Email',
+    emailPlaceholder: 'you@email.com',
+    password: 'Password',
+    show: 'Show',
+    hide: 'Hide',
+    login: {
+      eyebrow: 'Welcome back',
+      title: 'Good to see you again.',
+      lead: 'Log in, and find something you feel like.',
+      passwordPlaceholder: 'Enter your password',
+      remember: 'Remember me',
+      forgot: 'Forgot password?',
+      resend: 'Send the verification email again',
+      submit: 'Log in',
+      newHere: 'New to MTOGO?',
+      signUp: 'Create an account'
+    }
+  }
+};
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -15,6 +57,8 @@ export default function Login() {
   const [notVerified, setNotVerified] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const all = useTexts(authTexts);
+  const texts = all.login;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -47,18 +91,18 @@ export default function Login() {
   return (
     <AuthLayout>
       <div>
-        <p className={ui.eyebrow}>Velkommen tilbage</p>
-        <h1 className={styles.title}>Godt at se dig igen.</h1>
+        <p className={ui.eyebrow}>{texts.eyebrow}</p>
+        <h1 className={styles.title}>{texts.title}</h1>
       </div>
-      <p className={cx(ui.lead, styles.lead)}>Log ind, og find noget, du har lyst til.</p>
+      <p className={cx(ui.lead, styles.lead)}>{texts.lead}</p>
 
       <form onSubmit={handleSubmit} className={styles.fields}>
         <div className={ui.field}>
-          <label htmlFor="login-email">E-mail</label>
+          <label htmlFor="login-email">{all.email}</label>
           <input
             id="login-email"
             type="email"
-            placeholder="din@email.dk"
+            placeholder={all.emailPlaceholder}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -66,18 +110,18 @@ export default function Login() {
         </div>
 
         <div className={ui.field}>
-          <label htmlFor="login-password">Adgangskode</label>
+          <label htmlFor="login-password">{all.password}</label>
           <div className={styles.affix}>
             <input
               id="login-password"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Indtast din adgangskode"
+              placeholder={texts.passwordPlaceholder}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
             <button type="button" onClick={() => setShowPassword(!showPassword)}>
-              {showPassword ? 'Skjul' : 'Vis'}
+              {showPassword ? all.hide : all.show}
             </button>
           </div>
         </div>
@@ -85,10 +129,10 @@ export default function Login() {
         <div className={styles.row}>
           <label className={ui.checkbox}>
             <input type="checkbox" />
-            Husk mig
+            {texts.remember}
           </label>
           <Link to="/glemt-adgangskode" className={cx(ui.linkAccent, styles.forgot)}>
-            Glemt adgangskode?
+            {texts.forgot}
           </Link>
         </div>
 
@@ -96,7 +140,7 @@ export default function Login() {
         {info && <p className={ui.fieldHint}>{info}</p>}
         {notVerified && (
           <button type="button" className={ui.linkAccent} onClick={handleResend}>
-            Send bekræftelsesmail igen
+            {texts.resend}
           </button>
         )}
 
@@ -105,14 +149,14 @@ export default function Login() {
           className={cx(ui.btn, ui.btnPrimary, ui.btnBlock)}
           disabled={loading}
         >
-          Log ind
+          {texts.submit}
         </button>
       </form>
 
       <p className={styles.switch}>
-        Ny hos MTOGO?{' '}
+        {texts.newHere}{' '}
         <Link to="/opret-konto" className={ui.linkAccent}>
-          Opret en konto
+          {texts.signUp}
         </Link>
       </p>
     </AuthLayout>
