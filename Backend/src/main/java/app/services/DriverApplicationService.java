@@ -120,32 +120,38 @@ public class DriverApplicationService {
     // ________________________________________________________
 
     public DriverApplication decideApplication(UUID applicationId, DriverApplicationDTO dto) {
-        DriverApplication application = getApplication(applicationId);
+        // The agent, the role and the status are saved together, and the lock stops two admins deciding at once.
+        return applicationDAO.inTransaction(() -> {
+            DriverApplication application = ErrorHandler.tryEntity(
+                applicationDAO.getLockedById(applicationId),
+                Notifications.APPLICATION_NOT_FOUND.getDisplayName()
+            );
 
-        if (application.getStatus() != ApplicationStatus.PENDING) {
-            throw new ApiException(400, Notifications.APPLICATION_NOT_PENDING.getDisplayName());
-        }
+            if (application.getStatus() != ApplicationStatus.PENDING) {
+                throw new ApiException(400, Notifications.APPLICATION_NOT_PENDING.getDisplayName());
+            }
 
-        ApplicationStatus decision = dto.getStatus();
-        if (decision == null || decision == ApplicationStatus.PENDING) {
-            throw new ApiException(400, Notifications.APPLICATION_DECISION_INVALID.getDisplayName());
-        }
+            ApplicationStatus decision = dto.getStatus();
+            if (decision == null || decision == ApplicationStatus.PENDING) {
+                throw new ApiException(400, Notifications.APPLICATION_DECISION_INVALID.getDisplayName());
+            }
 
-        if (decision == ApplicationStatus.MORE_INFORMATION_NEEDED) {
-            ErrorHandler.tryString(dto.getAdminMessage(), Notifications.APPLICATION_MESSAGE_REQUIRED.getDisplayName());
-            application.setAdminMessage(dto.getAdminMessage());
-        } else if (decision == ApplicationStatus.REJECTED) {
-            application.setAdminMessage(dto.getAdminMessage());
-        }
+            if (decision == ApplicationStatus.MORE_INFORMATION_NEEDED) {
+                ErrorHandler.tryString(dto.getAdminMessage(), Notifications.APPLICATION_MESSAGE_REQUIRED.getDisplayName());
+                application.setAdminMessage(dto.getAdminMessage());
+            } else if (decision == ApplicationStatus.REJECTED) {
+                application.setAdminMessage(dto.getAdminMessage());
+            }
 
-        if (decision == ApplicationStatus.APPROVED) {
-            rejectBanned(application.getApplicant() == null ? null : application.getApplicant().getEmail(), application.getEmail());
-            createDeliveryAgent(application);
-        }
+            if (decision == ApplicationStatus.APPROVED) {
+                rejectBanned(application.getApplicant() == null ? null : application.getApplicant().getEmail(), application.getEmail());
+                createDeliveryAgent(application);
+            }
 
-        application.setStatus(decision);
+            application.setStatus(decision);
 
-        return applicationDAO.update(application);
+            return applicationDAO.update(application);
+        });
     }
 
     // ________________________________________________________

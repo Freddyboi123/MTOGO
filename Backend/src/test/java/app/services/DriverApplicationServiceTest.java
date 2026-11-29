@@ -21,11 +21,17 @@ import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -584,4 +590,63 @@ class DriverApplicationServiceTest {
 
         assertEquals(ApplicationStatus.REJECTED, result.getStatus());
     }
+
+    // ________________________________________________________
+
+    @RepeatedTest(3)
+    void onlyOneAdminCanDecideTheSameApplicationConcurrently() throws Exception {
+        UUID applicationId = service.submitApplication(applicant.getId(), applicationDTO()).getId();
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        Decision approve;
+        Decision reject;
+        try {
+            Future<Decision> a = executor.submit(() -> decideInOwnEntityManager(applicationId, ApplicationStatus.APPROVED, start));
+            Future<Decision> b = executor.submit(() -> decideInOwnEntityManager(applicationId, ApplicationStatus.REJECTED, start));
+            approve = a.get(30, TimeUnit.SECONDS);
+            reject = b.get(30, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS), "Decision workers did not terminate");
+        }
+
+        assertNotEquals(approve.succeeded(), reject.succeeded(), "Exactly one admin must succeed");
+        Decision loser = approve.succeeded() ? reject : approve;
+        assertEquals(400, loser.status());
+
+        try (EntityManager observer = emf.createEntityManager()) {
+            DriverApplication saved = new DriverApplicationDAO(observer).getById(applicationId);
+            boolean agent = new DeliveryAgentDAO(observer).existsByUserId(applicant.getId());
+            boolean role = new UserDAO(observer).getById(applicant.getId()).getRoles().contains(Role.DELIVERY_AGENT);
+            if (approve.succeeded()) {
+                assertEquals(ApplicationStatus.APPROVED, saved.getStatus());
+                assertTrue(agent);
+                assertTrue(role);
+            } else {
+                assertEquals(ApplicationStatus.REJECTED, saved.getStatus());
+                assertFalse(agent);
+                assertFalse(role);
+            }
+        }
+    }
+
+    // ________________________________________________________
+
+    private Decision decideInOwnEntityManager(UUID applicationId, ApplicationStatus status, CyclicBarrier start) throws Exception {
+        try (EntityManager worker = emf.createEntityManager()) {
+            DriverApplicationService workerService = new DriverApplicationService(
+                    new DriverApplicationDAO(worker), new DeliveryAgentDAO(worker), new UserDAO(worker), new BannedEmailDAO(worker));
+            start.await(10, TimeUnit.SECONDS);
+            try {
+                workerService.decideApplication(applicationId, decision(status, null));
+                return new Decision(true, 0);
+            } catch (ApiException exception) {
+                return new Decision(false, exception.getStatus());
+            }
+        }
+    }
+
+    // ________________________________________________________
+
+    private record Decision(boolean succeeded, int status) {}
 }
