@@ -7,6 +7,7 @@ import app.controllers.DeliveryOverviewController;
 import app.controllers.DeliveryAssignmentController;
 import app.controllers.ManagementDashboardController;
 import app.controllers.AdminController;
+import app.controllers.FeedbackController;
 import app.controllers.OrderController;
 import app.controllers.RestaurantController;
 import app.controllers.UserController;
@@ -27,6 +28,7 @@ public class Routing {
                 DriverApplicationController.registerRoutes().addEndpoints();
                 FeatureFlagController.registerRoutes().addEndpoints();
                 OrderController.registerRoutes().addEndpoints();
+                FeedbackController.registerRoutes().addEndpoints();
                 DeliveryOverviewController.registerRoutes().addEndpoints();
                 DeliveryAssignmentController.registerRoutes().addEndpoints();
                 ManagementDashboardController.registerRoutes().addEndpoints();

@@ -105,6 +105,16 @@ public enum Notifications {
     DRIVER_APPLICATION_FEATURE_DISABLED("Not found"),
     BONUS_MONTH_INVALID("The month must be written as YYYY-MM"),
 
+    // RATINGS
+    FEEDBACK_SAVED("Thank you for rating your order from %s"),
+    FEEDBACK_NOT_FOUND("The rating was not found"),
+    FEEDBACK_NOT_CUSTOMER("Only the customer who placed the order can rate it"),
+    FEEDBACK_NOT_DELIVERED("You can only rate an order after it has been delivered"),
+    FEEDBACK_ALREADY_GIVEN("You have already rated this order"),
+    FEEDBACK_RATING_INVALID("The food, the overall experience and the delivery agent must each be rated with a whole number from 1 to 5"),
+    FEEDBACK_COMMENT_TOO_LONG("The comment can be at most 255 characters"),
+    RATINGS_FEATURE_DISABLED("Not found"),
+
     // RESTAURANTS AND MENUS
     RESTAURANT_CREATED("Restaurant %s was created"),
     RESTAURANT_NOT_FOUND("The restaurant was not found"),

@@ -30,6 +30,7 @@ const CALLS = {
     getRestaurantOrders: (m) => m.getRestaurantOrders('42'),
     getMyOrders: (m) => m.getMyOrders(),
     updateOrderStatus: (m) => m.updateOrderStatus('42', 'PREPARING'),
+    rateOrder: (m) => m.rateOrder('42', { foodRating: 5, overallRating: 4, agentRating: 3 }),
     getMyDeliveries: (m) => m.getMyDeliveries(),
     getMyBonuses: (m) => m.getMyBonuses('2026-11'),
     acceptDelivery: (m) => m.acceptDelivery('42'),
