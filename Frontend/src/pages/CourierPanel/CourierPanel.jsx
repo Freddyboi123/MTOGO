@@ -19,6 +19,8 @@ import styles from './CourierPanel.module.css';
 import DeliveryCard from './Components/DeliveryCard';
 import DeliveryDetails from './Components/DeliveryDetails';
 import useTexts from '../../language/useTexts';
+import BonusOverview from './Components/BonusOverview';
+import useFeatureFlag from '../../featureFlags/useFeatureFlag';
 
 const courierPanelTexts = {
   da: {
@@ -52,6 +54,7 @@ const courierPanelTexts = {
     role: 'Chaufførpartner',
     breadcrumbTrips: 'Chauffør / Mine ture',
     breadcrumbAvailable: 'Chauffør / Ledige leverancer',
+    breadcrumbEarnings: 'Chauffør / Indtjening',
     eyebrow: 'Chaufføroversigt',
     tripsTitle: 'Mine ture',
     availableTitle: 'Ledige leverancer',
@@ -100,6 +103,7 @@ const courierPanelTexts = {
     role: 'Courier partner',
     breadcrumbTrips: 'Courier / My trips',
     breadcrumbAvailable: 'Courier / Available deliveries',
+    breadcrumbEarnings: 'Courier / Earnings',
     eyebrow: 'Courier overview',
     tripsTitle: 'My trips',
     availableTitle: 'Available deliveries',
@@ -183,6 +187,8 @@ function stepOf(delivery, statusSteps) {
 export default function CourierPanel() {
   const { pathname } = useLocation();
   const myDeliveries = pathname === '/chauffoerpanel/ture';
+  const earnings = pathname === '/chauffoerpanel/indtjening';
+  const deliveryBonus = useFeatureFlag('deliveryBonus');
   const [user, setUser] = useState(getSessionUser);
   const [checkingAccess, setCheckingAccess] = useState(() => isLoggedIn() && !isDeliveryAgent(getSessionUser()));
   const authorized = isDeliveryAgent(user);
@@ -221,7 +227,7 @@ export default function CourierPanel() {
   }, []);
 
   useEffect(() => {
-    if (!authorized) return;
+    if (!authorized || earnings) return;
     let active = true;
     setLoading(true);
     setSelectedOrderId(null);
@@ -243,7 +249,7 @@ export default function CourierPanel() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [authorized, reload, myDeliveries]);
+  }, [authorized, reload, myDeliveries, earnings]);
 
   async function handleAccept(orderId) {
     setAccepting(orderId);
@@ -316,6 +322,14 @@ export default function CourierPanel() {
     const step = delivery && stepOf(delivery, statusSteps);
     if (!step) return null;
     return updatingStatus === delivery.orderId ? texts.updating : step.label;
+  }
+
+  if (earnings) {
+    return (
+      <DashboardLayout role={texts.role} items={items} breadcrumb={texts.breadcrumbEarnings} user={displayName}>
+        <BonusOverview enabled={deliveryBonus} />
+      </DashboardLayout>
+    );
   }
 
   return (

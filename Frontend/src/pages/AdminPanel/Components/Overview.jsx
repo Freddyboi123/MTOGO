@@ -5,6 +5,7 @@ import styles from '../AdminPanel.module.css';
 import { getAdminOverview } from '../../../utils/api';
 import PageHead from './PageHead';
 import useTexts from '../../../language/useTexts';
+import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
 
 const overviewTexts = {
   da: {
@@ -43,6 +44,7 @@ export default function Overview() {
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');
   const texts = useTexts(overviewTexts);
+  const driverApplication = useFeatureFlag('driverApplication');
 
   useEffect(() => {
     getAdminOverview()
@@ -66,11 +68,13 @@ export default function Overview() {
           value={value('restaurantApplications')}
           note={texts.waiting}
         />
-        <StatCard
-          label={texts.courierApplications}
-          value={value('courierApplications')}
-          note={texts.waiting}
-        />
+        {driverApplication && (
+          <StatCard
+            label={texts.courierApplications}
+            value={value('courierApplications')}
+            note={texts.waiting}
+          />
+        )}
         <StatCard label={texts.totalApplications} value={value('totalApplications')} note={texts.totalNote} />
       </div>
     </>

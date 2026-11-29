@@ -5,6 +5,7 @@ import PageHead from './PageHead';
 import RestaurantApplications from './RestaurantApplications';
 import CourierApplications from './CourierApplications';
 import useTexts from '../../../language/useTexts';
+import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
 
 const applicationsTexts = {
   da: {
@@ -25,7 +26,8 @@ const applicationsTexts = {
 
 export default function Applications({ type }) {
   const counts = useApplicationCounts();
-  const restaurants = type === 'restaurant';
+  const driverApplication = useFeatureFlag('driverApplication');
+  const restaurants = type === 'restaurant' || !driverApplication;
   const texts = useTexts(applicationsTexts);
 
   return (
@@ -43,13 +45,14 @@ export default function Applications({ type }) {
             {texts.restaurants} · {counts.restaurants}
           </Link>
         )}
-        {restaurants ? (
-          <Link to="/admin/ansoegninger/chauffoer" className={styles.tab}>
-            {texts.couriers} · {counts.couriers}
-          </Link>
-        ) : (
-          <button className={styles.tabActive}>{texts.couriers} · {counts.couriers}</button>
-        )}
+        {driverApplication &&
+          (restaurants ? (
+            <Link to="/admin/ansoegninger/chauffoer" className={styles.tab}>
+              {texts.couriers} · {counts.couriers}
+            </Link>
+          ) : (
+            <button className={styles.tabActive}>{texts.couriers} · {counts.couriers}</button>
+          ))}
         <span className={styles.tabsRight}>{counts.total} {texts.waiting}</span>
       </div>
 
