@@ -12,6 +12,7 @@ import app.entities.MenuCategory;
 import app.entities.MenuItem;
 import app.entities.Restaurant;
 import app.entities.User;
+import app.enums.Cuisine;
 import app.enums.Role;
 import app.exceptions.ApiException;
 import app.mappers.RestaurantMapper;
@@ -530,6 +531,96 @@ class RestaurantServiceTest {
 
         ApiException exception = assertThrows(ApiException.class,
                 () -> service.updateItem(owner.getId(), UUID.randomUUID(), changes));
+
+        assertEquals(404, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void updateMyRestaurantByOwnerChangesDetails() {
+        Restaurant restaurant = service.createRestaurant(owner.getId(), restaurantDTO("Pizzeria"));
+        RestaurantDTO changes = RestaurantDTO.builder()
+                .name("Pizzeria Roma")
+                .description("  Stenovnsbagt pizza  ")
+                .phoneNumber("12345678")
+                .cuisine(Cuisine.PIZZA)
+                .build();
+
+        service.updateMyRestaurant(owner.getId(), restaurant.getId(), changes);
+
+        Restaurant updated = service.getRestaurant(restaurant.getId());
+        assertEquals("Pizzeria Roma", updated.getName());
+        assertEquals("Stenovnsbagt pizza", updated.getDescription());
+        assertEquals("12345678", updated.getPhoneNumber());
+        assertEquals(Cuisine.PIZZA, updated.getCuisine());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void updateMyRestaurantOnlyChangesSentFields() {
+        Restaurant restaurant = service.createRestaurant(owner.getId(), restaurantDTO("Pizzeria"));
+        RestaurantDTO changes = RestaurantDTO.builder().description("Ny beskrivelse").build();
+
+        service.updateMyRestaurant(owner.getId(), restaurant.getId(), changes);
+
+        Restaurant updated = service.getRestaurant(restaurant.getId());
+        assertEquals("Pizzeria", updated.getName());
+        assertEquals("Ny beskrivelse", updated.getDescription());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void updateMyRestaurantByOtherUserThrows403AndKeepsDescription() {
+        Restaurant restaurant = service.createRestaurant(owner.getId(), restaurantDTO("Pizzeria"));
+        RestaurantDTO changes = RestaurantDTO.builder().description("Hacket").build();
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.updateMyRestaurant(otherUser.getId(), restaurant.getId(), changes));
+
+        assertEquals(403, exception.getStatus());
+        assertNotEquals("Hacket", service.getRestaurant(restaurant.getId()).getDescription());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void updateMyRestaurantWithBlankNameThrows400() {
+        Restaurant restaurant = service.createRestaurant(owner.getId(), restaurantDTO("Pizzeria"));
+        RestaurantDTO changes = RestaurantDTO.builder().name("   ").build();
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.updateMyRestaurant(owner.getId(), restaurant.getId(), changes));
+
+        assertEquals(400, exception.getStatus());
+        assertEquals("Pizzeria", service.getRestaurant(restaurant.getId()).getName());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void updateMyRestaurantToNameTakenInSameCityThrows400() {
+        String takenName = "Taken " + UUID.randomUUID();
+        service.createRestaurant(otherUser.getId(), restaurantDTO(takenName));
+        Restaurant restaurant = service.createRestaurant(owner.getId(), restaurantDTO("Pizzeria"));
+        RestaurantDTO changes = RestaurantDTO.builder().name(takenName).build();
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.updateMyRestaurant(owner.getId(), restaurant.getId(), changes));
+
+        assertEquals(400, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void updateUnknownRestaurantThrows404() {
+        RestaurantDTO changes = RestaurantDTO.builder().description("Ny").build();
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.updateMyRestaurant(owner.getId(), UUID.randomUUID(), changes));
 
         assertEquals(404, exception.getStatus());
     }
