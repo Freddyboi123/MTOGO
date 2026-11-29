@@ -1,14 +1,17 @@
 import { test, expect } from '@playwright/test';
 
-async function turnOnLanguageChoice(page) {
+async function setLanguageChoice(page, on) {
   await page.route('**/api/features', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    await route.fulfill({ json: { ...body, data: { ...body.data, languageChoice: true } } });
+    await route.fulfill({ json: { ...body, data: { ...body.data, languageChoice: on } } });
   });
 }
 
+const turnOnLanguageChoice = (page) => setLanguageChoice(page, true);
+
 test('the language switch is hidden while the flag is off', async ({ page }) => {
+  await setLanguageChoice(page, false);
   await page.goto('/');
 
   await expect(page.getByRole('button', { name: 'Switch to English' })).toHaveCount(0);

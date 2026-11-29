@@ -66,7 +66,8 @@ const profileTexts = {
 };
 
 export default function MyApplications() {
-  const [type, setType] = useState('restaurant');
+  const location = useLocation();
+  const [type, setType] = useState(location.state?.applicationType ?? 'restaurant');
   const texts = useTexts(profileTexts).applications;
   const applicationTypes = [
     { value: 'restaurant', label: texts.restaurantType },
