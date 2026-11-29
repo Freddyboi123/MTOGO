@@ -36,6 +36,7 @@ class DeliveryStatusControllerTest {
     private EntityManager em;
     private Javalin app;
     private final AtomicBoolean enabled = new AtomicBoolean(true);
+    private final AtomicBoolean bonusEnabled = new AtomicBoolean(true);
     private UUID orderId;
     private UUID ownerId;
     private UUID otherId;
@@ -63,8 +64,11 @@ class DeliveryStatusControllerTest {
         otherId = other.getId();
         service.accept(orderId, ownerId);
 
-        FeatureFlagService flags = new FeatureFlagService(key ->
-                FeatureFlag.DELIVERY_OVERVIEW.getPropertyName().equals(key) && enabled.get() ? "true" : "false");
+        FeatureFlagService flags = new FeatureFlagService(key -> {
+            if (FeatureFlag.DELIVERY_OVERVIEW.getPropertyName().equals(key)) return Boolean.toString(enabled.get());
+            if (FeatureFlag.DELIVERY_BONUS.getPropertyName().equals(key)) return Boolean.toString(bonusEnabled.get());
+            return "false";
+        });
         app = Javalin.create(Setup::configuration).beforeMatched(ctx -> {
             ctx.header("X-Test-Delivery-Role", Boolean.toString(ctx.routeRoles().contains(Role.DELIVERY_AGENT)));
             String identity = ctx.header("X-Test-User");
@@ -105,6 +109,15 @@ class DeliveryStatusControllerTest {
                 + "/api/deliveries/" + id + "/estimate"))
                 .header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString(body));
+        if (userId != null) request.header("X-Test-User", userId.toString());
+        HttpResponse<String> response = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals("true", response.headers().firstValue("X-Test-Delivery-Role").orElse("false"));
+        return response;
+    }
+
+    private HttpResponse<String> getBonuses(String query, UUID userId) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port()
+                + "/api/deliveries/bonuses" + query)).GET();
         if (userId != null) request.header("X-Test-User", userId.toString());
         HttpResponse<String> response = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
         assertEquals("true", response.headers().firstValue("X-Test-Delivery-Role").orElse("false"));
@@ -210,5 +223,38 @@ class DeliveryStatusControllerTest {
         assertEquals(25, data.get("minutesToDeliver").asInt());
         assertEquals("ASSIGNED", data.get("deliveryStatus").asText());
         assertEquals(OrderStatus.READY_FOR_PICKUP, persistedOrderStatus());
+    }
+
+    @Test
+    void bonusRouteRejectsMissingIdentityABadMonthAndTheFlagBeingOff() throws Exception {
+        expectError(getBonuses("", null), 401, Notifications.LOGIN_REQUIRED);
+        expectError(getBonuses("?month=november", ownerId), 400, Notifications.BONUS_MONTH_INVALID);
+        bonusEnabled.set(false);
+        expectError(getBonuses("", ownerId), 404, Notifications.DELIVERY_FEATURE_DISABLED);
+    }
+
+    @Test
+    void bonusRouteReturnsTheBonusesAndTotalOfTheChosenMonth() throws Exception {
+        String id = orderId.toString();
+        post(id, "start", ownerId);
+        post(id, "pickup", ownerId);
+        post(id, "deliver", ownerId);
+
+        HttpResponse<String> response = getBonuses("", ownerId);
+        assertEquals(200, response.statusCode());
+        var data = JSON.readTree(response.body()).get("data");
+        assertEquals(java.time.YearMonth.now().toString(), data.get("month").asText());
+        assertEquals(1, data.get("bonuses").size());
+        var bonus = data.get("bonuses").get(0);
+        assertEquals(id, bonus.get("orderId").asText());
+        assertEquals(id.substring(0, 8).toUpperCase(), bonus.get("orderNumber").asText());
+        assertTrue(bonus.hasNonNull("deliveredAt"));
+        assertTrue(bonus.has("amount"));
+        assertEquals("ORDER_SHARE", bonus.get("reason").asText());
+        assertTrue(data.has("total"));
+
+        HttpResponse<String> lastMonth = getBonuses("?month=" + java.time.YearMonth.now().minusMonths(1), ownerId);
+        assertEquals(200, lastMonth.statusCode());
+        assertEquals(0, JSON.readTree(lastMonth.body()).get("data").get("bonuses").size());
     }
 }
