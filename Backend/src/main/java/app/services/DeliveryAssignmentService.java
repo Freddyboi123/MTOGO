@@ -13,6 +13,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.LockModeType;
 
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +26,7 @@ public class DeliveryAssignmentService {
     private final DeliveryStatusDAO deliveryStatusDAO;
     private final BonusCalculator bonusCalculator = new BonusCalculator();
     private final FeatureFlagService featureFlags;
+    private final Clock clock;
 
     // ________________________________________________________
 
@@ -34,9 +37,16 @@ public class DeliveryAssignmentService {
     // ________________________________________________________
 
     public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags) {
+        this(em, featureFlags, Clock.systemDefaultZone());
+    }
+
+    // ________________________________________________________
+
+    public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags, Clock clock) {
         this.emf = em.getEntityManagerFactory();
         this.deliveryStatusDAO = new DeliveryStatusDAO(em);
         this.featureFlags = featureFlags;
+        this.clock = clock;
     }
 
     // ________________________________________________________
@@ -140,14 +150,14 @@ public class DeliveryAssignmentService {
                     throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
                 }
 
-                LocalDateTime now = LocalDateTime.now();
+                LocalDateTime now = LocalDateTime.now(clock);
                 delivery.setStatus(nextDelivery);
                 if (nextDelivery == DeliveryStatus.PICKED_UP) {
                     delivery.setPickedUpAt(now);
                 } else if (nextDelivery == DeliveryStatus.DELIVERED) {
                     delivery.setDeliveredAt(now);
                     if (featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) {
-                        delivery.setBonusAmount(bonusCalculator.calculate(order.getTotalExclVat(), order.getCommissionAmount()));
+                        delivery.setBonusAmount(bonusFor(order, delivery));
                     }
                 }
                 if (order.getStatus() != nextOrder) {
@@ -163,6 +173,39 @@ public class DeliveryAssignmentService {
                 throw exception;
             }
         }
+    }
+
+    // ________________________________________________________
+
+    /**
+     * Recalculates the bonus of a delivered order, e.g. after the customer has rated the delivery agent.
+     * The bonus is computed from scratch, so calling this more than once never adds the rating bonus twice.
+     */
+    public void recalculateBonus(UUID orderId) {
+        if (!featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) return;
+        try (EntityManager transactionEm = emf.createEntityManager()) {
+            try {
+                transactionEm.getTransaction().begin();
+                Delivery delivery = new DeliveryStatusDAO(transactionEm).findLockedDelivery(orderId)
+                        .orElseThrow(() -> new ApiException(409, Notifications.DELIVERY_NOT_ASSIGNED.getDisplayName()));
+                if (delivery.getStatus() != DeliveryStatus.DELIVERED) {
+                    throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
+                }
+                delivery.setBonusAmount(bonusFor(delivery.getOrder(), delivery));
+                transactionEm.getTransaction().commit();
+            } catch (RuntimeException exception) {
+                if (transactionEm.getTransaction().isActive()) transactionEm.getTransaction().rollback();
+                throw exception;
+            }
+        }
+    }
+
+    // ________________________________________________________
+
+    private BigDecimal bonusFor(Order order, Delivery delivery) {
+        Feedback feedback = order.getFeedback();
+        return bonusCalculator.calculate(order.getTotalExclVat(), order.getCommissionAmount(),
+                delivery.getDeliveredAt(), feedback == null ? null : feedback.getAgentRating());
     }
 
     // ________________________________________________________

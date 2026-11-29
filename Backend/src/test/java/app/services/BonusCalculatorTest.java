@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -52,5 +53,71 @@ class BonusCalculatorTest {
     @Test
     void missingAmountsGiveNoBonus() {
         assertEquals(new BigDecimal("0.00"), calculator.calculate(null, null));
+    }
+
+    // ________________________________________________________
+
+    @ParameterizedTest
+    @CsvSource({
+            "2026-11-29T00:00, 10.00",
+            "2026-11-29T05:30, 10.00",
+            "2026-11-29T07:59, 10.00",
+            "2026-11-29T22:01, 10.00",
+            "2026-11-29T23:59, 10.00"
+    })
+    void aDeliveryBefore8OrAfter22GivesATimeOfDayBonus(String deliveredAt, String expected) {
+        assertEquals(new BigDecimal(expected), calculator.timeOfDayBonus(LocalDateTime.parse(deliveredAt)));
+    }
+
+    // ________________________________________________________
+
+    @ParameterizedTest
+    @CsvSource({
+            "2026-11-29T08:00",
+            "2026-11-29T12:00",
+            "2026-11-29T21:59",
+            "2026-11-29T22:00"
+    })
+    void aDeliveryBetween8And22GivesNoTimeOfDayBonus(String deliveredAt) {
+        assertEquals(new BigDecimal("0.00"), calculator.timeOfDayBonus(LocalDateTime.parse(deliveredAt)));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aFiveStarRatingGivesARatingBonus() {
+        assertEquals(new BigDecimal("5.00"), calculator.ratingBonus(5));
+    }
+
+    // ________________________________________________________
+
+    @ParameterizedTest
+    @CsvSource({"1", "2", "3", "4"})
+    void aRatingBelowFiveGivesNoRatingBonus(int rating) {
+        assertEquals(new BigDecimal("0.00"), calculator.ratingBonus(rating));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void noRatingGivesNoRatingBonus() {
+        assertEquals(new BigDecimal("0.00"), calculator.ratingBonus(null));
+    }
+
+    // ________________________________________________________
+
+    @ParameterizedTest
+    @CsvSource({
+            "1000, 46.00, 2026-11-29T12:00, ,  10.00",
+            "1000, 46.00, 2026-11-29T23:15, ,  20.00",
+            "1000, 46.00, 2026-11-29T12:00, 5, 15.00",
+            "1000, 46.00, 2026-11-29T06:45, 5, 25.00",
+            "1000, 46.00, 2026-11-29T06:45, 4, 20.00",
+            "0,    0,     2026-11-29T23:15, 5, 15.00"
+    })
+    void theExtraBonusesAreAddedToTheDeliveryValueBonus(String total, String commission, String deliveredAt,
+                                                        Integer rating, String expected) {
+        assertEquals(new BigDecimal(expected), calculator.calculate(new BigDecimal(total), new BigDecimal(commission),
+                LocalDateTime.parse(deliveredAt), rating));
     }
 }
