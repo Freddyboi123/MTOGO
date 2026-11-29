@@ -15,12 +15,15 @@ import app.enums.FeatureFlag;
 import app.enums.OrderStatus;
 import app.enums.Role;
 import app.server.Setup;
+import app.services.CommissionCalculator;
 import app.services.MailService;
 import app.services.PasswordService;
 import app.utils.Populator;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
@@ -81,10 +84,12 @@ public class PlaywrightServer {
                         .setParameter("name", "Mamma Mia Pizza").getSingleResult();
                 MenuItem item = em.createQuery("SELECT i FROM MenuItem i WHERE i.category.restaurant.id = :id AND i.name = :name", MenuItem.class)
                         .setParameter("id", restaurant.getId()).setParameter("name", "Margherita").getSingleResult();
+                BigDecimal totalExclVat = item.getPrice().divide(new BigDecimal("1.25"), 2, RoundingMode.HALF_UP);
                 Order order = Order.builder().customer(customer).restaurant(restaurant)
                         .deliveryAddress(Address.builder().street("Testvej 10").postalCode("2200").city("København N").build())
                         .status(OrderStatus.READY_FOR_PICKUP).expectedPickupAt(LocalDateTime.now().plusMinutes(15))
-                        .totalInclVat(item.getPrice()).build();
+                        .totalInclVat(item.getPrice()).totalExclVat(totalExclVat)
+                        .commissionAmount(new CommissionCalculator().calculate(totalExclVat)).build();
                 order.addLine(OrderLine.builder().menuItem(item).itemName(item.getName())
                         .unitPrice(item.getPrice()).quantity(1).build());
                 order.addStatusHistory(OrderStatusHistory.builder().status(OrderStatus.READY_FOR_PICKUP).build());

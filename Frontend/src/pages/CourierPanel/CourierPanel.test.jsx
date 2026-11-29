@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CourierPanel from './CourierPanel';
-import { acceptDelivery, completeDelivery, getAvailableDeliveries, getMyDeliveries, pickUpDelivery, startPickupDelivery } from '../../utils/api';
+import { FeatureFlagContext } from '../../featureFlags/FeatureFlagContext';
+import { acceptDelivery, completeDelivery, getAvailableDeliveries, getMyBonuses, getMyDeliveries, pickUpDelivery, startPickupDelivery } from '../../utils/api';
 
 vi.mock('../../components/DashboardLayout', () => ({
   default: ({ children }) => children
@@ -12,6 +13,7 @@ vi.mock('../../utils/api', () => ({
   acceptDelivery: vi.fn(),
   completeDelivery: vi.fn(),
   getAvailableDeliveries: vi.fn(),
+  getMyBonuses: vi.fn(),
   getMyDeliveries: vi.fn(),
   isLoggedIn: () => Boolean(localStorage.getItem('token')),
   pickUpDelivery: vi.fn(),
@@ -144,5 +146,84 @@ describe('US-11 courier status actions', () => {
     expect(button('Markér som afhentet')).toBeUndefined();
     expect(button('Markér som leveret')).toBeUndefined();
     expect(acceptDelivery).not.toHaveBeenCalled();
+  });
+});
+
+function thisMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function lastMonth() {
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+async function renderBonuses(flags = { deliveryBonus: true }) {
+  await act(async () => root.render(
+    <FeatureFlagContext.Provider value={flags}>
+      <MemoryRouter initialEntries={['/chauffoerpanel/indtjening']}><CourierPanel /></MemoryRouter>
+    </FeatureFlagContext.Provider>
+  ));
+}
+
+describe('US-13 bonus overview', () => {
+  const overview = {
+    month: thisMonth(),
+    total: 14.5,
+    bonuses: [
+      { orderId: 'order-1', orderNumber: 'AB12CD34', deliveredAt: '2026-11-20T18:30:00', amount: 10, reason: 'ORDER_SHARE' },
+      { orderId: 'order-2', orderNumber: 'EF56GH78', deliveredAt: '2026-11-18T12:05:00', amount: 4.5, reason: 'COMMISSION_CAP' }
+    ]
+  };
+
+  it('shows each bonus with date, order number, amount and reason, and the total for the month', async () => {
+    getMyBonuses.mockResolvedValue({ data: overview });
+    await renderBonuses();
+
+    expect(getMyBonuses).toHaveBeenCalledWith(thisMonth());
+    expect(getMyDeliveries).not.toHaveBeenCalled();
+    expect(getAvailableDeliveries).not.toHaveBeenCalled();
+    const rows = [...container.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('#AB12CD34');
+    expect(rows[0].textContent).toContain('20. nov. 2026');
+    expect(rows[0].textContent).toContain('10,00');
+    expect(rows[0].textContent).toContain('1 % af ordrens værdi uden moms');
+    expect(rows[1].textContent).toContain('#EF56GH78');
+    expect(rows[1].textContent).toContain('4,50');
+    expect(rows[1].textContent).toContain('Loft: halvdelen af kommissionen');
+    expect(container.textContent).toContain('Bonus i alt for');
+    expect(container.textContent).toContain('14,50');
+    expect(container.textContent).toContain('2 leverancer med bonus');
+  });
+
+  it('goes back to the previous month and cannot go past the current month', async () => {
+    getMyBonuses.mockResolvedValue({ data: overview });
+    await renderBonuses();
+    expect(button('Næste måned →').disabled).toBe(true);
+
+    getMyBonuses.mockResolvedValue({ data: { month: lastMonth(), total: 0, bonuses: [] } });
+    await click('← Forrige måned');
+
+    expect(getMyBonuses).toHaveBeenLastCalledWith(lastMonth());
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(0);
+    expect(container.textContent).toContain('Du har ingen bonusser i');
+    expect(button('Næste måned →').disabled).toBe(false);
+  });
+
+  it('shows the error from the backend when the bonuses cannot be fetched', async () => {
+    getMyBonuses.mockRejectedValue(new Error('Not found'));
+    await renderBonuses();
+
+    expect(container.querySelector('[role="alert"]').textContent).toContain('Kunne ikke hente bonusser: Not found');
+  });
+
+  it('does not fetch bonuses while the bonus flag is off', async () => {
+    await renderBonuses({});
+
+    expect(getMyBonuses).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Bonusser er ikke slået til endnu.');
   });
 });

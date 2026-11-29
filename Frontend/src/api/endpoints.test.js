@@ -29,6 +29,7 @@ const CALLS = {
     getMyOrders: (m) => m.getMyOrders(),
     updateOrderStatus: (m) => m.updateOrderStatus('42', 'PREPARING'),
     getMyDeliveries: (m) => m.getMyDeliveries(),
+    getMyBonuses: (m) => m.getMyBonuses('2026-11'),
     acceptDelivery: (m) => m.acceptDelivery('42'),
     startPickupDelivery: (m) => m.startPickupDelivery('42'),
     setDeliveryEstimate: (m) => m.setDeliveryEstimate('42', { minutesToPickup: 10, minutesToDeliver: 20 }),

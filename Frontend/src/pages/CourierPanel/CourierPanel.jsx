@@ -18,6 +18,8 @@ import dash from '../../components/DashboardLayout.module.css';
 import styles from './CourierPanel.module.css';
 import DeliveryCard from './Components/DeliveryCard';
 import DeliveryDetails from './Components/DeliveryDetails';
+import BonusOverview from './Components/BonusOverview';
+import useFeatureFlag from '../../featureFlags/useFeatureFlag';
 
 const courierDeliveryStatusTexts = {
   labels: {
@@ -106,6 +108,8 @@ function stepOf(delivery) {
 export default function CourierPanel() {
   const { pathname } = useLocation();
   const myDeliveries = pathname === '/chauffoerpanel/ture';
+  const earnings = pathname === '/chauffoerpanel/indtjening';
+  const deliveryBonus = useFeatureFlag('deliveryBonus');
   const [user, setUser] = useState(getSessionUser);
   const [checkingAccess, setCheckingAccess] = useState(() => isLoggedIn() && !isDeliveryAgent(getSessionUser()));
   const authorized = isDeliveryAgent(user);
@@ -135,7 +139,7 @@ export default function CourierPanel() {
   }, []);
 
   useEffect(() => {
-    if (!authorized) return;
+    if (!authorized || earnings) return;
     let active = true;
     setLoading(true);
     setSelectedOrderId(null);
@@ -157,7 +161,7 @@ export default function CourierPanel() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [authorized, reload, myDeliveries]);
+  }, [authorized, reload, myDeliveries, earnings]);
 
   async function handleAccept(orderId) {
     setAccepting(orderId);
@@ -230,6 +234,14 @@ export default function CourierPanel() {
     const step = delivery && stepOf(delivery);
     if (!step) return null;
     return updatingStatus === delivery.orderId ? courierDeliveryStatusTexts.updating : step.label;
+  }
+
+  if (earnings) {
+    return (
+      <DashboardLayout role="Chaufførpartner" items={items} breadcrumb="Chauffør / Indtjening" user={displayName}>
+        <BonusOverview enabled={deliveryBonus} />
+      </DashboardLayout>
+    );
   }
 
   return (
