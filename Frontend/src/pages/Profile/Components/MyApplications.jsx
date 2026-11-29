@@ -5,6 +5,7 @@ import DriverApplication from '../../DriverApplication/DriverApplication';
 import ApplicationSwitch from './ApplicationSwitch';
 import RestaurantApplications from './RestaurantApplications';
 import useTexts from '../../../language/useTexts';
+import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
 
 const profileTexts = {
   da: {
@@ -68,6 +69,7 @@ const profileTexts = {
 export default function MyApplications() {
   const location = useLocation();
   const [type, setType] = useState(location.state?.applicationType ?? 'restaurant');
+  const driverApplication = useFeatureFlag('driverApplication');
   const texts = useTexts(profileTexts).applications;
   const applicationTypes = [
     { value: 'restaurant', label: texts.restaurantType },
@@ -78,11 +80,11 @@ export default function MyApplications() {
     <>
       <div className={ui.block}>
         <h2>{texts.title}</h2>
-        <ApplicationSwitch options={applicationTypes} selected={type} onSelect={setType} />
+        {driverApplication && <ApplicationSwitch options={applicationTypes} selected={type} onSelect={setType} />}
       </div>
 
       {type === 'restaurant' && <RestaurantApplications />}
-      {type === 'driver' && <DriverApplication />}
+      {driverApplication && type === 'driver' && <DriverApplication />}
     </>
   );
 }
