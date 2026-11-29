@@ -1,9 +1,12 @@
 package app.controllers;
 
 import app.dtos.*;
+import app.enums.FeatureFlag;
 import app.enums.Notifications;
 import app.enums.Role;
+import app.exceptions.ApiException;
 import app.services.AdminService;
+import app.services.FeatureFlagService;
 import app.services.MailService;
 import app.utils.ErrorHandler;
 import io.javalin.apibuilder.EndpointGroup;
@@ -19,12 +22,26 @@ import static io.javalin.apibuilder.ApiBuilder.put;
 
 public class AdminController {
 
-    private final AdminService adminService = new AdminService();
+    private final AdminService adminService;
+    private final FeatureFlagService featureFlags;
+
+    // ________________________________________________________
+
+    private AdminController(AdminService adminService, FeatureFlagService featureFlags) {
+        this.adminService = adminService;
+        this.featureFlags = featureFlags;
+    }
 
     // ________________________________________________________
 
     public static EndpointGroup registerRoutes() {
-        AdminController c = new AdminController();
+        return registerRoutes(new AdminService(), new FeatureFlagService());
+    }
+
+    // ________________________________________________________
+
+    static EndpointGroup registerRoutes(AdminService adminService, FeatureFlagService featureFlags) {
+        AdminController c = new AdminController(adminService, featureFlags);
         return () -> {
             get("/admin/overview", c::overview, Role.ADMIN);
 
@@ -148,6 +165,9 @@ public class AdminController {
     // ________________________________________________________
 
     private void getDriverApplications(Context ctx) {
+        if (!featureFlags.isEnabled(FeatureFlag.DRIVER_APPLICATION)) {
+            throw new ApiException(404, Notifications.DRIVER_APPLICATION_FEATURE_DISABLED.getDisplayName());
+        }
         ctx.status(200).json(Map.of("data", adminService.getDriverApplications()));
     }
 

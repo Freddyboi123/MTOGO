@@ -101,6 +101,7 @@ public enum Notifications {
     DELIVERY_STATUS_INVALID("This delivery cannot be updated from its current status"),
     DELIVERY_ESTIMATE_INVALID("The minutes to pick up and to deliver must be whole numbers between 1 and 240"),
     DELIVERY_FEATURE_DISABLED("Not found"),
+    DRIVER_APPLICATION_FEATURE_DISABLED("Not found"),
 
     // RESTAURANTS AND MENUS
     RESTAURANT_CREATED("Restaurant %s was created"),
