@@ -1,34 +1,61 @@
 import { useState } from 'react';
 import { addMenuItem, updateMenuItem } from '../../../utils/api';
+import useTexts from '../../../language/useTexts';
 import Panel from '../../../components/Panel';
 import DataTable from '../../../components/DataTable';
 import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
 import styles from '../RestaurantPanel.module.css';
 
-const menuPanelTexts = {
-  title: 'Menu & varer',
-  add: '+ Tilføj vare',
-  columns: {
-    name: 'Vare',
-    price: 'Pris',
-    available: 'Tilgængelig',
-    actions: 'Handling'
+const menuPanelTranslations = {
+  da: {
+    title: 'Menu & varer',
+    add: '+ Tilføj vare',
+    columns: {
+      name: 'Vare',
+      price: 'Pris',
+      available: 'Tilgængelig',
+      actions: 'Handling'
+    },
+    available: 'Aktiv',
+    unavailable: 'Udsolgt',
+    markUnavailable: 'Marker udsolgt',
+    markAvailable: 'Gør aktiv',
+    edit: 'Rediger',
+    name: 'Navn',
+    description: 'Beskrivelse',
+    price: 'Pris (kr.)',
+    saveNew: 'Gem vare',
+    saveChanges: 'Gem ændringer',
+    cancel: 'Annuller',
+    saved: 'er gemt',
+    categoryCount: 'kategorier',
+    itemCount: 'varer'
   },
-  available: 'Aktiv',
-  unavailable: 'Udsolgt',
-  markUnavailable: 'Marker udsolgt',
-  markAvailable: 'Gør aktiv',
-  edit: 'Rediger',
-  name: 'Navn',
-  description: 'Beskrivelse',
-  price: 'Pris (kr.)',
-  saveNew: 'Gem vare',
-  saveChanges: 'Gem ændringer',
-  cancel: 'Annuller',
-  saved: 'er gemt',
-  categoryCount: 'kategorier',
-  itemCount: 'varer'
+  en: {
+    title: 'Menu & items',
+    add: '+ Add item',
+    columns: {
+      name: 'Item',
+      price: 'Price',
+      available: 'Available',
+      actions: 'Action'
+    },
+    available: 'Active',
+    unavailable: 'Sold out',
+    markUnavailable: 'Mark sold out',
+    markAvailable: 'Make active',
+    edit: 'Edit',
+    name: 'Name',
+    description: 'Description',
+    price: 'Price (kr.)',
+    saveNew: 'Save item',
+    saveChanges: 'Save changes',
+    cancel: 'Cancel',
+    saved: 'is saved',
+    categoryCount: 'categories',
+    itemCount: 'items'
+  }
 };
 
 const emptyForm = { name: '', description: '', price: '' };
@@ -38,6 +65,7 @@ export default function MenuPanel({ categories, onMenuChanged }) {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
+  const menuPanelTexts = useTexts(menuPanelTranslations);
 
   const items = categories.flatMap((category) => category.items ?? []);
 

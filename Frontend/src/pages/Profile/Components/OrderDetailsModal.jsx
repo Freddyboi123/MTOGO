@@ -1,8 +1,34 @@
 import { useEffect } from 'react';
 import ui from '../../../styles/shared.module.css';
 import styles from '../Profile.module.css';
+import useTexts from '../../../language/useTexts';
+
+const profileTexts = {
+  da: {
+    order: {
+      close: 'Luk',
+      date: 'Dato',
+      status: 'Status',
+      total: 'Total',
+      expected: 'Forventet levering',
+      around: 'ca. kl.'
+    }
+  },
+  en: {
+    order: {
+      close: 'Close',
+      date: 'Date',
+      status: 'Status',
+      total: 'Total',
+      expected: 'Expected delivery',
+      around: 'around'
+    }
+  }
+};
 
 export default function OrderDetailsModal({ order, formatPrice, statusText, onClose }) {
+  const texts = useTexts(profileTexts).order;
+
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === 'Escape') onClose();
@@ -31,24 +57,24 @@ export default function OrderDetailsModal({ order, formatPrice, statusText, onCl
       >
         <div className={styles.modalHead}>
           <h2>{order.restaurantName}</h2>
-          <button type="button" className={styles.modalClose} aria-label="Luk" onClick={onClose}>
+          <button type="button" className={styles.modalClose} aria-label={texts.close} onClick={onClose}>
             ×
           </button>
         </div>
 
         <dl className={styles.orderMeta}>
           <div>
-            <dt>Dato</dt>
+            <dt>{texts.date}</dt>
             <dd>{date}</dd>
           </div>
           <div>
-            <dt>Status</dt>
+            <dt>{texts.status}</dt>
             <dd>{statusText(order.status)}</dd>
           </div>
           {expectedDelivery && (
             <div>
-              <dt>Forventet levering</dt>
-              <dd>ca. kl. {expectedDelivery}</dd>
+              <dt>{texts.expected}</dt>
+              <dd>{texts.around} {expectedDelivery}</dd>
             </div>
           )}
         </dl>
@@ -67,7 +93,7 @@ export default function OrderDetailsModal({ order, formatPrice, statusText, onCl
         <hr className={ui.divider} />
 
         <div className={ui.sumTotal}>
-          <span>Total</span>
+          <span>{texts.total}</span>
           <span>{formatPrice(order.total)}</span>
         </div>
       </div>

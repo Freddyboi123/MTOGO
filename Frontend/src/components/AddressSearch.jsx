@@ -1,15 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { MIN_QUERY_LENGTH, searchAddresses } from '../utils/addresses';
 import cx from '../utils/cx';
+import useTexts from '../language/useTexts';
 import styles from './AddressSearch.module.css';
 
 const SEARCH_DELAY_MS = 300;
+
+const filterTexts = {
+  da: {
+    addressPlaceholder: 'Skriv fx Bytoften',
+    searching: 'Søger…',
+    addressError: 'Adresseforslag kan ikke hentes lige nu.',
+    noAddresses: 'Ingen adresser fundet.'
+  },
+  en: {
+    addressPlaceholder: 'Type e.g. Bytoften',
+    searching: 'Searching…',
+    addressError: 'Address suggestions cannot be loaded right now.',
+    noAddresses: 'No addresses found.'
+  }
+};
 
 export default function AddressSearch({
   id,
   label,
   ariaLabel,
-  placeholder = 'Skriv fx Bytoften',
+  placeholder,
   text,
   onTextChange,
   onSelect,
@@ -21,6 +37,7 @@ export default function AddressSearch({
   const [searchState, setSearchState] = useState('idle');
   const [open, setOpen] = useState(false);
   const input = useRef(null);
+  const texts = useTexts(filterTexts);
 
   useEffect(() => {
     const trimmed = text.trim();
@@ -87,7 +104,7 @@ export default function AddressSearch({
         ref={input}
         aria-label={label ? undefined : ariaLabel}
         autoComplete="off"
-        placeholder={placeholder}
+        placeholder={placeholder ?? texts.addressPlaceholder}
         value={text}
         onChange={handleChange}
         onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
@@ -96,13 +113,13 @@ export default function AddressSearch({
       {showList && (
         <ul role="listbox" className={styles.suggestions}>
           {searchState === 'loading' && suggestions.length === 0 && (
-            <li className={styles.info}>Søger…</li>
+            <li className={styles.info}>{texts.searching}</li>
           )}
           {searchState === 'error' && (
-            <li className={styles.info}>Adresseforslag kan ikke hentes lige nu.</li>
+            <li className={styles.info}>{texts.addressError}</li>
           )}
           {searchState === 'done' && suggestions.length === 0 && (
-            <li className={styles.info}>Ingen adresser fundet.</li>
+            <li className={styles.info}>{texts.noAddresses}</li>
           )}
           {suggestions.map((suggestion) => (
             <li key={suggestion.label} role="presentation">

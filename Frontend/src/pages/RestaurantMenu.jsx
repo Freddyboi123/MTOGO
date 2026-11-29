@@ -9,34 +9,64 @@ import { fetchMenu, fetchRestaurant } from '../utils/api';
 import useFeatureFlag from '../featureFlags/useFeatureFlag';
 import restaurantImage from '../utils/restaurantImage';
 import useBasket from '../basket/useBasket';
+import useTexts from '../language/useTexts';
 
-const basketTexts = {
-  title: 'Din bestilling',
-  empty: 'Din kurv er tom. Tilføj en ret fra menuen.',
-  from: 'Fra',
-  otherRestaurant: 'Din kurv har retter fra en anden restaurant. Du kan kun bestille fra én restaurant ad gangen.',
-  emptyAndAdd: 'Tøm kurven og tilføj',
-  keep: 'Behold min bestilling',
-  fewer: 'Færre',
-  more: 'Flere',
-  total: 'I alt',
-  checkout: 'Gå til betaling',
-  fine: 'Alle priser er inkl. levering og moms.'
+const basketTranslations = {
+  da: {
+    title: 'Din bestilling',
+    empty: 'Din kurv er tom. Tilføj en ret fra menuen.',
+    from: 'Fra',
+    otherRestaurant: 'Din kurv har retter fra en anden restaurant. Du kan kun bestille fra én restaurant ad gangen.',
+    emptyAndAdd: 'Tøm kurven og tilføj',
+    keep: 'Behold min bestilling',
+    fewer: 'Færre',
+    more: 'Flere',
+    total: 'I alt',
+    checkout: 'Gå til betaling',
+    fine: 'Alle priser er inkl. levering og moms.',
+    add: 'Tilføj'
+  },
+  en: {
+    title: 'Your order',
+    empty: 'Your basket is empty. Add a dish from the menu.',
+    from: 'From',
+    otherRestaurant: 'Your basket has dishes from another restaurant. You can only order from one restaurant at a time.',
+    emptyAndAdd: 'Empty the basket and add',
+    keep: 'Keep my order',
+    fewer: 'Fewer',
+    more: 'More',
+    total: 'Total',
+    checkout: 'Go to payment',
+    fine: 'All prices include delivery and VAT.',
+    add: 'Add'
+  }
 };
 
-const restaurantMenu = {
-  back: '← Alle restauranter',
-  loading: 'Henter menuen…',
-  error: 'Restauranten kunne ikke findes. Prøv igen om lidt.',
-  emptyMenu: 'Restauranten har ikke tilføjet en menu endnu.',
-  emptyCategory: 'Der er ingen retter i denne kategori endnu.',
-  unavailable: 'Udsolgt',
-  currency: 'kr.',
-  phone: 'Tlf.'
+const restaurantMenuTexts = {
+  da: {
+    back: '← Alle restauranter',
+    loading: 'Henter menuen…',
+    error: 'Restauranten kunne ikke findes. Prøv igen om lidt.',
+    emptyMenu: 'Restauranten har ikke tilføjet en menu endnu.',
+    emptyCategory: 'Der er ingen retter i denne kategori endnu.',
+    unavailable: 'Udsolgt',
+    currency: 'kr.',
+    phone: 'Tlf.'
+  },
+  en: {
+    back: '← All restaurants',
+    loading: 'Loading the menu…',
+    error: 'The restaurant could not be found. Please try again shortly.',
+    emptyMenu: 'The restaurant has not added a menu yet.',
+    emptyCategory: 'There are no dishes in this category yet.',
+    unavailable: 'Sold out',
+    currency: 'kr.',
+    phone: 'Phone'
+  }
 };
 
 function formatPrice(price) {
-  return `${Number(price).toLocaleString('da-DK', { maximumFractionDigits: 2 })} ${restaurantMenu.currency}`;
+  return `${Number(price).toLocaleString('da-DK', { maximumFractionDigits: 2 })} ${restaurantMenuTexts.da.currency}`;
 }
 
 export default function RestaurantMenu() {
@@ -48,6 +78,8 @@ export default function RestaurantMenu() {
   const [pendingItem, setPendingItem] = useState(null);
   const ordering = useFeatureFlag('ordering');
   const { basket, total, add, increase, decrease, isOtherRestaurant } = useBasket();
+  const restaurantMenu = useTexts(restaurantMenuTexts);
+  const basketTexts = useTexts(basketTranslations);
 
   useEffect(() => {
     setStatus('loading');
@@ -160,7 +192,7 @@ export default function RestaurantMenu() {
                     {ordering && (
                       <button
                         className={styles.addButton}
-                        aria-label={`Tilføj ${item.name}`}
+                        aria-label={`${basketTexts.add} ${item.name}`}
                         disabled={item.available === false}
                         onClick={() => handleAdd(item)}
                       >
