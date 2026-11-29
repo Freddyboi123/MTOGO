@@ -65,6 +65,7 @@ public class RestaurantController extends BaseController<Restaurant, RestaurantD
             get("/restaurant/menu/{id}",controller::getMenu, Role.ANYONE);
             get("/my-restaurants", controller::getMyRestaurants, Role.CUSTOMER, Role.RESTAURANT_OWNER);
             get("/my-restaurants/{id}", controller::getMyRestaurant, Role.RESTAURANT_OWNER);
+            put("/my-restaurants/{id}", controller::updateMyRestaurant, Role.RESTAURANT_OWNER);
             put("/my-restaurants/{id}/visibility", controller::setVisibility, Role.RESTAURANT_OWNER);
             post("/restaurants", controller::createRestaurant, Role.RESTAURANT_OWNER);
             post("/restaurant/{id}/categories", controller::addCategory, Role.RESTAURANT_OWNER);
@@ -199,6 +200,19 @@ public class RestaurantController extends BaseController<Restaurant, RestaurantD
             restaurant.getName(),
             restaurant.isActive() ? "visible" : "hidden"
         );
+        respond(ctx, 200, message, Map.of("data", mapper.toDTO(restaurant)));
+    }
+
+    // ________________________________________________________
+
+    private void updateMyRestaurant(Context ctx) {
+        UserDTO user = getUser(ctx);
+        UUID restaurantId = ErrorHandler.tryParseUUID(ctx.pathParam("id"), Notifications.RESTAURANT_NOT_FOUND.getDisplayName());
+        RestaurantDTO body = ErrorHandler.tryBody(ctx, RestaurantDTO.class, Notifications.BODY_EMPTY.getDisplayName());
+
+        Restaurant restaurant = restaurantService.updateMyRestaurant(user.getId(), restaurantId, body);
+
+        String message = messageService.buildMessage(Notifications.RESTAURANT_UPDATED, restaurant.getName());
         respond(ctx, 200, message, Map.of("data", mapper.toDTO(restaurant)));
     }
 

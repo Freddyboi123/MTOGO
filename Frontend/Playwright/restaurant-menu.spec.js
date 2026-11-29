@@ -27,7 +27,7 @@ test('the restaurant changes a price and the customer sees the new price', async
 
   await menuRow(page, 'Quattro Formaggi').getByRole('button', { name: 'Rediger' }).click();
   await page.getByLabel('Pris (kr.)').fill('115');
-  await page.getByRole('button', { name: 'Gem ændringer' }).click();
+  await page.locator('#menu').getByRole('button', { name: 'Gem ændringer' }).click();
 
   await expect(page.getByText('Quattro Formaggi er gemt')).toBeVisible();
   await expect(menuRow(page, 'Quattro Formaggi')).toContainText('115 kr.');

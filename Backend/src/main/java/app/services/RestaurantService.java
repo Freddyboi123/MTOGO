@@ -103,6 +103,41 @@ public class RestaurantService {
 
     // ________________________________________________________
 
+    // The owner may change the details shown to customers. The address stays with the admin,
+    // because it decides the location used for the delivery range.
+    public Restaurant updateMyRestaurant(UUID ownerId, UUID restaurantId, RestaurantDTO dto) {
+
+        Restaurant restaurant = getMyRestaurant(ownerId, restaurantId);
+        checkNotLocked(restaurant);
+
+        if (dto.getName() != null) {
+            String name = ErrorHandler.tryString(dto.getName(), Notifications.RESTAURANT_NAME_REQUIRED.getDisplayName()).trim();
+            String city = restaurant.getAddress() == null ? null : restaurant.getAddress().getCity();
+            boolean renamed = !name.equalsIgnoreCase(restaurant.getName());
+            if (renamed && city != null && restaurantDAO.existsByNameAndCity(name, city)) {
+                throw new ApiException(400, Notifications.APPLICATION_NAME_TAKEN.getDisplayName());
+            }
+            restaurant.setName(name);
+        }
+
+        if (dto.getDescription() != null) {
+            restaurant.setDescription(dto.getDescription().trim());
+        }
+
+        if (dto.getPhoneNumber() != null) {
+            restaurant.setPhoneNumber(dto.getPhoneNumber().trim());
+        }
+
+        if (dto.getCuisine() != null) {
+            restaurant.setCuisine(dto.getCuisine());
+        }
+
+        return restaurantDAO.update(restaurant);
+
+    }
+
+    // ________________________________________________________
+
     public List<Restaurant> getActiveRestaurants() {
         return restaurantDAO.getAllActive();
     }

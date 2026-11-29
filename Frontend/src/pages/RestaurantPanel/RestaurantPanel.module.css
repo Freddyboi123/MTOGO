@@ -181,3 +181,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.infoSaved {
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
