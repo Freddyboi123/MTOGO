@@ -1,10 +1,16 @@
 import { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './Modal.module.css';
+import useTexts from '../language/useTexts';
 
+const modalTexts = {
+  da: { close: 'Luk' },
+  en: { close: 'Close' }
+};
 
 export default function Modal({ open, title, subtitle, onClose, children, footer, size = 'md' }) {
   const titleId = useId();
+  const texts = useTexts(modalTexts);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -40,7 +46,7 @@ export default function Modal({ open, title, subtitle, onClose, children, footer
             </h2>
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
           </div>
-          <button type="button" className={styles.close} onClick={onClose} aria-label="Luk">
+          <button type="button" className={styles.close} onClick={onClose} aria-label={texts.close}>
             ×
           </button>
         </header>

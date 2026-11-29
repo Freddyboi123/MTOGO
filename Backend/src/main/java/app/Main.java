@@ -16,7 +16,5 @@ public class Main {
         setup = new Setup(HibernateConfig.getEntityManagerFactory().createEntityManager(), port);
 
         setup.initialize();
-
-        //setup.endSession();
     }
 }

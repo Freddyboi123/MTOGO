@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import SiteHeader from '../../components/SiteHeader';
 import SiteFooter from '../../components/SiteFooter';
 import cx from '../../utils/cx';
@@ -8,7 +7,6 @@ import FaqHero from './Components/FaqHero';
 import FaqItem from './Components/FaqItem';
 import useTexts from '../../language/useTexts';
 
-// Just created some basic FAQs and made it generic, so we can add more in the future.
 const FAQs = {
   da: {
     title: 'Har du brug for hjælp?',
@@ -20,13 +18,9 @@ const FAQs = {
           'Du vælger restauranten og maden du ønsker at bestille. Derefter indtaster du din leveringsadresse. Herefter betaler du og afventer levering af din mad.'
       },
       {
-        question: 'Jeg er sur over min mad',
-        answer: (
-          <div>
-            Too bad, maden er lavet med kærlighed. Men hvis du insistere på, at maden ikke lever op til
-            dine forventninger kan du skrive en mail under <Link to="/" className={styles.link}>kontakt</Link>.
-          </div>
-        )
+        question: 'Jeg er utilfreds med min mad',
+        answer:
+          'Det er vi kede af at høre. Det er endnu ikke muligt at sende en klage gennem MTOGO, men det kommer i en senere version.'
       },
       {
         question: 'Hvor lang tid tager en levering?',
@@ -46,12 +40,8 @@ const FAQs = {
       },
       {
         question: 'I am unhappy with my food',
-        answer: (
-          <div>
-            Too bad, the food is made with love. But if you insist that the food does not live up to
-            your expectations, you can send an email under <Link to="/" className={styles.link}>contact</Link>.
-          </div>
-        )
+        answer:
+          'We are sorry to hear that. It is not yet possible to send a complaint through MTOGO, but it will come in a later version.'
       },
       {
         question: 'How long does a delivery take?',

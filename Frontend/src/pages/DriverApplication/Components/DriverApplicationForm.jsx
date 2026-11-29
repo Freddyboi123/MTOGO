@@ -17,6 +17,7 @@ const driverFormTexts = {
     region: 'Region *',
     chooseRegion: 'Vælg region',
     hours: 'Forventede timer om ugen *',
+    profileHint: 'Navn, e-mail og telefonnummer hentes fra dine personlige oplysninger. Mangler der noget, skal du udfylde det her.',
     resend: 'Send igen',
     submit: 'Indsend ansøgning'
   },
@@ -32,6 +33,7 @@ const driverFormTexts = {
     region: 'Region *',
     chooseRegion: 'Choose a region',
     hours: 'Expected hours per week *',
+    profileHint: 'Name, email and phone number come from your personal details. If something is missing, fill it in here.',
     resend: 'Send again',
     submit: 'Send application'
   }
@@ -99,10 +101,7 @@ export default function DriverApplicationForm({
             />
           </div>
         </div>
-        <p className={ui.fieldHint}>
-          Navn, e-mail og telefonnummer hentes fra dine personlige oplysninger. Mangler der noget,
-          skal du udfylde det her.
-        </p>
+        <p className={ui.fieldHint}>{texts.profileHint}</p>
         <div className={ui.fieldRow}>
           <div className={ui.field}>
             <label htmlFor="driver-vehicle">{texts.vehicle}</label>

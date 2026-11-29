@@ -1,6 +1,7 @@
 package app.server;
 
 import app.configs.RequestScopedEntityManager;
+import app.enums.Notifications;
 import app.enums.Role;
 import app.exceptions.ApiException;
 import app.services.MessageService;
@@ -23,6 +24,8 @@ import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import jakarta.persistence.EntityManager;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.TimeUnit;
 
@@ -32,6 +35,7 @@ public class Setup {
 
     public static EntityManager em;
     public static final PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+    private static final Logger logger = LoggerFactory.getLogger(Setup.class);
 
     private final Javalin app;
     private final AccessService accessService;
@@ -87,14 +91,12 @@ public class Setup {
 
     public void initialize(){
 
-        app.exception(ApiException.class, (e, ctx) -> {
-            System.out.println(e.getMessage());
-            System.out.println(e.getStatus());
-            ctx.result(e.getMessage()).status(e.getStatus());
-        });
+        app.exception(ApiException.class, (e, ctx) -> ctx.result(e.getMessage()).status(e.getStatus()));
 
-        // Gives me error message
-        app.exception(Exception.class, (e, ctx) -> ctx.status(500).result(e.getMessage()));
+        app.exception(Exception.class, (e, ctx) -> {
+            logger.error("Unhandled exception on {} {}", ctx.method(), ctx.path(), e);
+            ctx.status(500).result(Notifications.SERVER_ERROR.getDisplayName());
+        });
 
         initializeMetrics();
 

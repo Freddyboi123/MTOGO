@@ -30,11 +30,6 @@
   cursor: pointer;
 }
 
-.link {
-  color: var(--orange);
-  text-decoration: underline;
-}
-
 .answer {
   color: var(--muted);
   font-size: 15px;

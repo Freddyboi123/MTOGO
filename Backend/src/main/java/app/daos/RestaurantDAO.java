@@ -58,7 +58,6 @@ public class RestaurantDAO extends EntityManagerDAO<Restaurant> {
 
     // ________________________________________________________
 
-    //Had to get help from AI to normalize DB.. Had a hard time figuring it out...
     private String normalized(String column) {
         return "LOWER(REPLACE(REPLACE(REPLACE(REPLACE(" + column + ", ' ', ''), ',', ''), '.', ''), '-', ''))";
     }

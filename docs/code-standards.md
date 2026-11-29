@@ -31,7 +31,7 @@ Flow:
 
 ## 3. Code formatting and readability
 
-- Tabs are used for indentation of code inside curly braces ({ }).
+- Code inside curly braces ({ }) is indented with four spaces in Java and two spaces in the frontend.
 - Code must be clear and divided into logical sections.
 - There must be appropriate line breaks between methods and logical blocks of code.
 - Long and complex methods should be split into smaller methods where it makes sense.

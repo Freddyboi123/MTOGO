@@ -2,6 +2,7 @@ package app.security;
 
 import app.dtos.UserDTO;
 import app.entities.User;
+import app.enums.Notifications;
 import app.enums.Role;
 import app.exceptions.ApiException;
 import app.exceptions.NotAuthorizedException;
@@ -73,10 +74,9 @@ public class SecurityService implements ISecurityService {
     // ________________________________________________________
 
     @Override
-    // Check if the user's roles contain any of the allowed roles
     public boolean authorize(User user, Set<RouteRole> allowedRoles) {
         if (user == null) {
-            throw new UnauthorizedResponse("You need to log in, dude!");
+            throw new UnauthorizedResponse(Notifications.LOGIN_REQUIRED.getDisplayName());
         }
 
         Set<Role> roles = user.getRoles();
