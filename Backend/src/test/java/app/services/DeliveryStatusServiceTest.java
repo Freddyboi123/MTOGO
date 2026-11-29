@@ -18,6 +18,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -212,6 +213,59 @@ class DeliveryStatusServiceTest {
         service.startPickup(orderId, ownerId);
         service.pickUp(orderId, ownerId);
         rejected(409, Notifications.DELIVERY_STATUS_INVALID, () -> service.pickUp(orderId, ownerId));
+    }
+
+    private void setOrderTotals(String totalExclVat, String commission) {
+        em.getTransaction().begin();
+        Order order = em.find(Order.class, orderId);
+        order.setTotalExclVat(new BigDecimal(totalExclVat));
+        order.setCommissionAmount(new BigDecimal(commission));
+        em.getTransaction().commit();
+        em.clear();
+    }
+
+    private BigDecimal bonus() {
+        try (EntityManager reader = emf.createEntityManager()) {
+            return reader.find(Delivery.class, deliveryId).getBonusAmount();
+        }
+    }
+
+    @Test
+    void aCompletedDeliveryRegistersABonusForTheAgent() {
+        setOrderTotals("1000", "46.00");
+        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"));
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        assertNull(bonus());
+
+        service.deliver(orderId, ownerId);
+
+        assertEquals(new BigDecimal("10.00"), bonus());
+    }
+
+    @Test
+    void noBonusIsRegisteredWhenTheBonusFlagIsOff() {
+        setOrderTotals("1000", "46.00");
+        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "false"));
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+
+        service.deliver(orderId, ownerId);
+
+        assertNull(bonus());
+    }
+
+    @Test
+    void aCancelledOrderGivesNoBonus() {
+        setOrderTotals("1000", "46.00");
+        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"));
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        setOrderStatus(OrderStatus.CANCELLED);
+
+        rejected(409, Notifications.DELIVERY_STATUS_INVALID, () -> service.deliver(orderId, ownerId));
+
+        assertNull(bonus());
     }
 
     private void setOrderStatus(OrderStatus status) {
