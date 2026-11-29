@@ -149,6 +149,7 @@ public enum Notifications {
     DRIVER_APPLICATION_REGION_REQUIRED("You must choose a region"),
     DRIVER_APPLICATION_HOURS_INVALID("The expected hours per week must be between 1 and 80"),
     DRIVER_APPLICATION_TIMES_REQUIRED("You must choose at least one time of day"),
+    DRIVER_APPLICATION_BANNED("This email is banned and cannot be used to apply as a delivery agent"),
 
     // ADMIN
     ADMIN_LOCK_REASON_REQUIRED("You must write why it is locked and what must be changed"),

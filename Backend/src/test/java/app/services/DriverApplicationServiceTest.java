@@ -1,10 +1,12 @@
 package app.services;
 
 import app.configs.TestHibernateConfig;
+import app.daos.BannedEmailDAO;
 import app.daos.DeliveryAgentDAO;
 import app.daos.DriverApplicationDAO;
 import app.daos.UserDAO;
 import app.dtos.DriverApplicationDTO;
+import app.entities.BannedEmail;
 import app.entities.DeliveryAgent;
 import app.entities.DriverApplication;
 import app.entities.User;
@@ -59,7 +61,7 @@ class DriverApplicationServiceTest {
     void setUp() {
         userDAO = new UserDAO(em);
         applicationDAO = new DriverApplicationDAO(em);
-        service = new DriverApplicationService(applicationDAO, new DeliveryAgentDAO(em), userDAO);
+        service = new DriverApplicationService(applicationDAO, new DeliveryAgentDAO(em), userDAO, new BannedEmailDAO(em));
         applicant = createUser("Sofie", "Andersen", "+4528345678");
     }
 
@@ -503,5 +505,83 @@ class DriverApplicationServiceTest {
 
         assertEquals(ApplicationStatus.APPROVED, result.getStatus());
         assertTrue(hasAgent(applicant.getId()));
+    }
+
+    // ________________________________________________________
+
+    private void ban(String email) {
+        new BannedEmailDAO(em).create(BannedEmail.builder().email(email).reason("Test").build());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void submitIsRejectedWhenTheAccountEmailIsBanned() {
+        ban(applicant.getEmail());
+
+        assertEquals(403, statusOf(() -> service.submitApplication(applicant.getId(), applicationDTO())));
+        assertTrue(service.getMyApplications(applicant.getId()).isEmpty());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void submitIsRejectedWhenTheEnteredEmailIsBanned() {
+        String banned = UUID.randomUUID() + "@banned.dk";
+        ban(banned);
+        DriverApplicationDTO dto = applicationDTO();
+        dto.setEmail(banned);
+
+        assertEquals(403, statusOf(() -> service.submitApplication(applicant.getId(), dto)));
+        assertTrue(service.getMyApplications(applicant.getId()).isEmpty());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void theBanIgnoresUpperCase() {
+        String banned = UUID.randomUUID() + "@banned.dk";
+        ban(banned);
+        DriverApplicationDTO dto = applicationDTO();
+        dto.setEmail(banned.toUpperCase());
+
+        assertEquals(403, statusOf(() -> service.submitApplication(applicant.getId(), dto)));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void resubmitIsRejectedWhenTheEmailWasBannedMeanwhile() {
+        DriverApplication application = service.submitApplication(applicant.getId(), applicationDTO());
+        service.decideApplication(application.getId(), decision(ApplicationStatus.MORE_INFORMATION_NEEDED, "Choose a region"));
+        ban(applicant.getEmail());
+
+        assertEquals(403, statusOf(() -> service.resubmitApplication(applicant.getId(), application.getId(), applicationDTO())));
+        assertEquals(ApplicationStatus.MORE_INFORMATION_NEEDED, applicationDAO.getById(application.getId()).getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void approveIsRejectedWhenTheEmailWasBannedAfterTheApplication() {
+        DriverApplication application = service.submitApplication(applicant.getId(), applicationDTO());
+        ban(applicant.getEmail());
+
+        assertEquals(403, statusOf(() -> service.decideApplication(application.getId(), decision(ApplicationStatus.APPROVED, null))));
+        assertEquals(ApplicationStatus.PENDING, applicationDAO.getById(application.getId()).getStatus());
+        assertFalse(hasAgent(applicant.getId()));
+        assertFalse(userDAO.getById(applicant.getId()).getRoles().contains(Role.DELIVERY_AGENT));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aBannedApplicantCanStillBeRejected() {
+        DriverApplication application = service.submitApplication(applicant.getId(), applicationDTO());
+        ban(applicant.getEmail());
+
+        DriverApplication result = service.decideApplication(application.getId(), decision(ApplicationStatus.REJECTED, null));
+
+        assertEquals(ApplicationStatus.REJECTED, result.getStatus());
     }
 }
