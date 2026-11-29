@@ -5,6 +5,7 @@ import app.enums.Role;
 import app.exceptions.ApiException;
 import app.services.MessageService;
 import app.security.AccessService;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -58,14 +59,19 @@ public class Setup {
 
     // ________________________________________________________
 
+    public static ObjectMapper objectMapper() {
+        return new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
+    }
+
+    // ________________________________________________________
+
     public static void configuration(JavalinConfig config) {
         config.showJavalinBanner = false;
 
-        ObjectMapper objectMapper = new ObjectMapper()
-                .registerModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-
-        config.jsonMapper(new JavalinJackson(objectMapper, false));
+        config.jsonMapper(new JavalinJackson(objectMapper(), false));
 
         config.bundledPlugins.enableRouteOverview("/routes", Role.ANYONE);
 
