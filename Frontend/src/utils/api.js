@@ -86,6 +86,9 @@ export const getRestaurantOrders = (restaurantId) => api(`/my-restaurants/${rest
 export const getMyOrders = () => api('/orders/mine');
 export const updateOrderStatus = (orderId, status) =>
   api(`/orders/${orderId}/status`, { method: 'PUT', body: { status } });
+// US-19: the customer rates the food, the overall experience and the delivery agent once.
+export const rateOrder = (orderId, body) =>
+  api(`/orders/${encodeURIComponent(orderId)}/feedback`, { method: 'POST', body });
 export const addMenuItem = (categoryId, body) =>
   api(`/category/${categoryId}/items`, { method: 'POST', body });
 export const updateMenuItem = (itemId, body) =>
@@ -111,6 +114,8 @@ export const resubmitDriverApplication = (id, body) =>
 
 
 export const getAdminOverview = () => api('/admin/overview');
+
+export const getManagementDashboard = () => api('/management/dashboard');
 
 export const getAdminRestaurants = () => api('/admin/restaurants');
 export const updateAdminRestaurant = (id, body) =>

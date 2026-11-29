@@ -18,6 +18,12 @@ async function logIn(page, email) {
   await expect(page).toHaveURL('/');
 }
 
+async function freshApplicant(request) {
+  const response = await request.post(`${API}/test-fixtures/user`);
+  expect(response.status()).toBe(201);
+  return response.json();
+}
+
 async function applyForDelivery(request, email, overrides = {}) {
   const headers = await authenticate(request, email);
   const response = await request.post(`${API}/driver-applications`, {
@@ -63,7 +69,8 @@ async function openMyDriverApplications(page, email) {
 }
 
 test('the admin sees the delivery applications with the details the applicant gave', async ({ page }) => {
-  await applyForDelivery(page.request, 'applicant-info@mtogo.dk', {
+  const { email, name } = await freshApplicant(page.request);
+  await applyForDelivery(page.request, email, {
     vehicle: 'SCOOTER',
     region: 'SOUTHERN_DENMARK',
     weeklyHours: 14,
@@ -71,9 +78,9 @@ test('the admin sees the delivery applications with the details the applicant ga
   });
 
   await openAdminApplications(page);
-  await select(page, 'Info Applicant');
+  await select(page, name);
 
-  await expect(page.getByText('Info Applicant · applicant-info@mtogo.dk')).toBeVisible();
+  await expect(page.getByText(`${name} · ${email}`)).toBeVisible();
   await expect(page.getByText('28345678')).toBeVisible();
   await expect(page.getByText('Scooter', { exact: true }).last()).toBeVisible();
   await expect(page.getByText('Region Syddanmark').last()).toBeVisible();
@@ -83,21 +90,22 @@ test('the admin sees the delivery applications with the details the applicant ga
 });
 
 test('approving creates the delivery agent and the applicant sees the application as approved', async ({ page, browser }) => {
-  const { headers, id } = await applyForDelivery(page.request, 'applicant-approve@mtogo.dk');
+  const { email, name } = await freshApplicant(page.request);
+  const { headers, id } = await applyForDelivery(page.request, email);
   expect(await isDeliveryAgent(page.request, headers)).toBe(false);
 
   await openAdminApplications(page);
-  await select(page, 'Approve Applicant');
+  await select(page, name);
   await page.getByRole('button', { name: 'Godkend chauffør' }).click();
 
-  await expect(page.getByRole('status')).toContainText('Approve Applicant er godkendt og oprettet som chauffør');
+  await expect(page.getByRole('status')).toContainText(`${name} er godkendt og oprettet som chauffør`);
   await expect(page.getByRole('status')).toContainText('Ansøgeren er blevet notificeret på mail.');
   await expect(page.getByRole('button', { name: 'Godkend chauffør' })).toHaveCount(0);
 
   expect(await isDeliveryAgent(page.request, headers)).toBe(true);
 
   const applicant = await browser.newPage();
-  await openMyDriverApplications(applicant, 'applicant-approve@mtogo.dk');
+  await openMyDriverApplications(applicant, email);
   await expect(applicant.locator('article').first()).toContainText('Godkendt');
   await applicant.close();
 
@@ -110,21 +118,22 @@ test('approving creates the delivery agent and the applicant sees the applicatio
 });
 
 test('rejecting keeps the reason, gives no role and the applicant sees why', async ({ page, browser }) => {
-  const { headers } = await applyForDelivery(page.request, 'applicant-reject@mtogo.dk', { vehicle: 'CAR' });
+  const { email, name } = await freshApplicant(page.request);
+  const { headers } = await applyForDelivery(page.request, email, { vehicle: 'CAR' });
 
   await openAdminApplications(page);
-  await select(page, 'Reject Applicant');
+  await select(page, name);
   await page.getByLabel('Besked til ansøger').fill('Vi har ikke brug for bilchauffører');
   await page.getByRole('button', { name: 'Afvis' }).click();
 
-  await expect(page.getByRole('status')).toContainText('Reject Applicant er afvist');
+  await expect(page.getByRole('status')).toContainText(`${name} er afvist`);
   await expect(page.getByText('BESKED TIL ANSØGER')).toBeVisible();
   await expect(page.getByText('Vi har ikke brug for bilchauffører').last()).toBeVisible();
 
   expect(await isDeliveryAgent(page.request, headers)).toBe(false);
 
   const applicant = await browser.newPage();
-  await openMyDriverApplications(applicant, 'applicant-reject@mtogo.dk');
+  await openMyDriverApplications(applicant, email);
   const card = applicant.locator('article').first();
   await expect(card).toContainText('Afvist');
   await expect(card).toContainText('Vi har ikke brug for bilchauffører');
@@ -133,10 +142,11 @@ test('rejecting keeps the reason, gives no role and the applicant sees why', asy
 });
 
 test('asking for more information needs a message, reaches the applicant and comes back as new after a correction', async ({ page, browser }) => {
-  await applyForDelivery(page.request, 'applicant-resubmit@mtogo.dk', { region: 'ZEALAND' });
+  const { email, name } = await freshApplicant(page.request);
+  await applyForDelivery(page.request, email, { region: 'ZEALAND' });
 
   await openAdminApplications(page);
-  await select(page, 'Resubmit Applicant');
+  await select(page, name);
 
   await page.getByRole('button', { name: 'Bed om oplysninger' }).click();
   await expect(page.getByText('Skriv hvad der mangler, før du beder om flere oplysninger.')).toBeVisible();
@@ -145,12 +155,12 @@ test('asking for more information needs a message, reaches the applicant and com
   await page.getByRole('button', { name: 'Bed om oplysninger' }).click();
 
   await expect(page.getByRole('status')).toContainText(
-    'Resubmit Applicant er sendt tilbage til ansøgeren for flere oplysninger'
+    `${name} er sendt tilbage til ansøgeren for flere oplysninger`
   );
-  await expect(row(page, 'Resubmit Applicant').first()).toContainText('Mangler oplysninger');
+  await expect(row(page, name).first()).toContainText('Mangler oplysninger');
 
   const applicant = await browser.newPage();
-  await openMyDriverApplications(applicant, 'applicant-resubmit@mtogo.dk');
+  await openMyDriverApplications(applicant, email);
   const card = applicant.locator('article').first();
   await expect(card).toContainText('Mangler oplysninger');
   await expect(card).toContainText('Vælg den region, du kører i');
@@ -162,8 +172,8 @@ test('asking for more information needs a message, reaches the applicant and com
   await applicant.close();
 
   await page.reload();
-  await select(page, 'Resubmit Applicant');
-  await expect(row(page, 'Resubmit Applicant').first()).toContainText('Ny');
+  await select(page, name);
+  await expect(row(page, name).first()).toContainText('Ny');
   await expect(page.getByText('Region Nordjylland').last()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Godkend chauffør' })).toBeVisible();
 });

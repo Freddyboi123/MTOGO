@@ -202,6 +202,30 @@ describe('US-13 bonus overview', () => {
     expect(container.textContent).toContain('2 leverancer med bonus');
   });
 
+  it('names the extra bonuses next to the reason when the amount includes them', async () => {
+    getMyBonuses.mockResolvedValue({ data: { month: thisMonth(), total: 25, bonuses: [
+      { orderId: 'order-3', orderNumber: 'IJ90KL12', deliveredAt: '2026-11-21T23:10:00', amount: 25,
+        reason: 'ORDER_SHARE', extras: ['TIME_OF_DAY', 'TOP_RATING'] }
+    ] } });
+    await renderBonuses();
+
+    const row = container.querySelector('tbody tr');
+    expect(row.textContent).toContain(
+      '1 % af ordrens værdi uden moms + 10 kr for levering før 08:00 eller efter 22:00 + 5 kr for 5 stjerner fra kunden'
+    );
+  });
+
+  it('names the extra bonuses in English too', async () => {
+    getMyBonuses.mockResolvedValue({ data: { month: thisMonth(), total: 15, bonuses: [
+      { orderId: 'order-4', orderNumber: 'MN34OP56', deliveredAt: '2026-11-21T12:00:00', amount: 15,
+        reason: 'ORDER_SHARE', extras: ['TOP_RATING'] }
+    ] } });
+    await renderBonuses({ deliveryBonus: true }, 'en');
+
+    expect(container.querySelector('tbody tr').textContent)
+      .toContain('1% of the order value excluding VAT + DKK 5 for a 5-star rating from the customer');
+  });
+
   it('goes back to the previous month and cannot go past the current month', async () => {
     getMyBonuses.mockResolvedValue({ data: overview });
     await renderBonuses();

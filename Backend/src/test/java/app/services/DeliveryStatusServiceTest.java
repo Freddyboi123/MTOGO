@@ -236,14 +236,25 @@ class DeliveryStatusServiceTest {
         }
     }
 
+    private static final ZoneId COPENHAGEN = ZoneId.of("Europe/Copenhagen");
+    private static final ZoneId UTC = ZoneId.of("UTC");
+
     private DeliveryAssignmentService bonusServiceAt(int hour, int minute) {
-        ZoneId zone = ZoneId.systemDefault();
-        Clock clock = Clock.fixed(LocalDateTime.of(2026, 11, 29, hour, minute).atZone(zone).toInstant(), zone);
+        return bonusServiceAt(hour, minute, COPENHAGEN);
+    }
+
+    // The hour and minute are the server's local time in the given zone
+    private DeliveryAssignmentService bonusServiceAt(int hour, int minute, ZoneId serverZone) {
+        Clock clock = Clock.fixed(LocalDateTime.of(2026, 11, 29, hour, minute).atZone(serverZone).toInstant(), serverZone);
         return new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"), clock);
     }
 
     private void deliverAt(int hour, int minute) {
-        service = bonusServiceAt(hour, minute);
+        deliverAt(hour, minute, COPENHAGEN);
+    }
+
+    private void deliverAt(int hour, int minute, ZoneId serverZone) {
+        service = bonusServiceAt(hour, minute, serverZone);
         service.startPickup(orderId, ownerId);
         service.pickUp(orderId, ownerId);
         service.deliver(orderId, ownerId);
@@ -295,6 +306,50 @@ class DeliveryStatusServiceTest {
         deliverAt(22, 0);
 
         assertEquals(new BigDecimal("10.00"), bonus());
+    }
+
+    @Test
+    void onAServerInUtcTheLimitsStillFollowDanishTime() {
+        setOrderTotals("1000", "46.00");
+
+        // 21:30 UTC is 22:30 in Copenhagen in November
+        deliverAt(21, 30, UTC);
+
+        assertEquals(new BigDecimal("20.00"), bonus());
+    }
+
+    @Test
+    void onAServerInUtcAMorningDeliveryAfter8DanishTimeGetsNoTimeOfDayBonus() {
+        setOrderTotals("1000", "46.00");
+
+        // 07:30 UTC is 08:30 in Copenhagen in November
+        deliverAt(7, 30, UTC);
+
+        assertEquals(new BigDecimal("10.00"), bonus());
+    }
+
+    @Test
+    void theBonusOverviewNamesTheExtraBonusesIncludedInTheAmount() {
+        setOrderTotals("1000", "46.00");
+        deliverAt(23, 0);
+        rateAgent(5);
+        service.recalculateBonus(orderId);
+
+        DeliveryBonusDTO bonus = service.bonuses(ownerId, YearMonth.of(2026, 11)).getBonuses().getFirst();
+
+        assertEquals(new BigDecimal("25.00"), bonus.getAmount());
+        assertEquals(BonusReason.ORDER_SHARE, bonus.getReason());
+        assertEquals(List.of(BonusReason.TIME_OF_DAY, BonusReason.TOP_RATING), bonus.getExtras());
+    }
+
+    @Test
+    void theBonusOverviewHasNoExtrasForAnOrdinaryDelivery() {
+        setOrderTotals("1000", "46.00");
+        deliverAt(12, 0);
+
+        DeliveryBonusDTO bonus = service.bonuses(ownerId, YearMonth.of(2026, 11)).getBonuses().getFirst();
+
+        assertTrue(bonus.getExtras().isEmpty());
     }
 
     @Test
@@ -730,6 +785,89 @@ class DeliveryStatusServiceTest {
         setOrderStatus(OrderStatus.OUT_FOR_DELIVERY);
         service.deliver(orderId, ownerId);
         rejected(409, Notifications.DELIVERY_STATUS_INVALID, () -> service.setEstimate(orderId, ownerId, 10, 25));
+    }
+
+    private int estimate(CyclicBarrier start) throws Exception {
+        try (EntityManager worker = emf.createEntityManager()) {
+            start.await(10, TimeUnit.SECONDS);
+            try {
+                new DeliveryAssignmentService(worker).setEstimate(orderId, ownerId, 10, 25);
+                return 200;
+            } catch (ApiException error) {
+                assertEquals(Notifications.DELIVERY_STATUS_INVALID.getDisplayName(), error.getMessage());
+                assertFalse(worker.getTransaction().isActive());
+                return error.getStatus();
+            }
+        }
+    }
+
+    private int estimateWhileOrderIsLocked(OrderStatus statusSetByHolder) throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CyclicBarrier start = new CyclicBarrier(2);
+        try (EntityManager holder = emf.createEntityManager()) {
+            holder.getTransaction().begin();
+            try {
+                Order locked = holder.find(Order.class, orderId, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+                Future<Integer> pending = executor.submit(() -> estimate(start));
+                start.await(10, TimeUnit.SECONDS);
+                assertThrows(TimeoutException.class, () -> pending.get(250, TimeUnit.MILLISECONDS),
+                        "The estimate must wait for the order lock held by the status step");
+                locked.setStatus(statusSetByHolder);
+                holder.getTransaction().commit();
+                return pending.get(30, TimeUnit.SECONDS);
+            } finally {
+                if (holder.getTransaction().isActive()) holder.getTransaction().rollback();
+            }
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void estimateWaitsForTheOrderLockAndRechecksTheStatusAfterRelease() throws Exception {
+        assertEquals(409, estimateWhileOrderIsLocked(OrderStatus.CANCELLED));
+        Delivery saved = persistedDelivery();
+        assertNull(saved.getMinutesToPickup());
+        assertNull(saved.getMinutesToDeliver());
+        assertNull(saved.getEstimatedAt());
+    }
+
+    @Test
+    void estimateIsSavedOnceTheOrderLockIsReleased() throws Exception {
+        assertEquals(200, estimateWhileOrderIsLocked(OrderStatus.READY_FOR_PICKUP));
+        Delivery saved = persistedDelivery();
+        assertEquals(10, saved.getMinutesToPickup());
+        assertEquals(25, saved.getMinutesToDeliver());
+        assertNotNull(saved.getEstimatedAt());
+    }
+
+    @RepeatedTest(3)
+    void anEstimateRacingTheCompletionIsEitherSavedBeforeItOrRejected() throws Exception {
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        int estimateResult;
+        try {
+            Future<Integer> completion = executor.submit(() -> complete(start));
+            Future<Integer> estimate = executor.submit(() -> estimate(start));
+            assertEquals(200, completion.get(30, TimeUnit.SECONDS).intValue());
+            estimateResult = estimate.get(30, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+        Delivery saved = persistedDelivery();
+        assertEquals(DeliveryStatus.DELIVERED, saved.getStatus());
+        if (estimateResult == 200) {
+            assertEquals(10, saved.getMinutesToPickup());
+            assertFalse(saved.getEstimatedAt().isAfter(saved.getDeliveredAt()),
+                    "A saved estimate must have been written before the delivery was completed");
+        } else {
+            assertEquals(409, estimateResult);
+            assertNull(saved.getEstimatedAt());
+        }
     }
 
     @Test

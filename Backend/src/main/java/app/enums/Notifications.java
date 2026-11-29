@@ -101,8 +101,19 @@ public enum Notifications {
     DELIVERY_STATUS_INVALID("This delivery cannot be updated from its current status"),
     DELIVERY_ESTIMATE_INVALID("The minutes to pick up and to deliver must be whole numbers between 1 and 240"),
     DELIVERY_FEATURE_DISABLED("Not found"),
+    MANAGEMENT_DASHBOARD_DISABLED("Not found"),
     DRIVER_APPLICATION_FEATURE_DISABLED("Not found"),
     BONUS_MONTH_INVALID("The month must be written as YYYY-MM"),
+
+    // RATINGS
+    FEEDBACK_SAVED("Thank you for rating your order from %s"),
+    FEEDBACK_NOT_FOUND("The rating was not found"),
+    FEEDBACK_NOT_CUSTOMER("Only the customer who placed the order can rate it"),
+    FEEDBACK_NOT_DELIVERED("You can only rate an order after it has been delivered"),
+    FEEDBACK_ALREADY_GIVEN("You have already rated this order"),
+    FEEDBACK_RATING_INVALID("The food, the overall experience and the delivery agent must each be rated with a whole number from 1 to 5"),
+    FEEDBACK_COMMENT_TOO_LONG("The comment can be at most 255 characters"),
+    RATINGS_FEATURE_DISABLED("Not found"),
 
     // RESTAURANTS AND MENUS
     RESTAURANT_CREATED("Restaurant %s was created"),

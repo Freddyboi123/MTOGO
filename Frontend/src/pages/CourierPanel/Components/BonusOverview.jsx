@@ -28,7 +28,9 @@ const bonusTexts = {
     columns: { deliveredAt: 'Dato', orderNumber: 'Ordrenummer', amount: 'Beløb', reason: 'Årsag' },
     reasons: {
       ORDER_SHARE: '1 % af ordrens værdi uden moms',
-      COMMISSION_CAP: 'Loft: halvdelen af kommissionen'
+      COMMISSION_CAP: 'Loft: halvdelen af kommissionen',
+      TIME_OF_DAY: '10 kr for levering før 08:00 eller efter 22:00',
+      TOP_RATING: '5 kr for 5 stjerner fra kunden'
     }
   },
   en: {
@@ -49,7 +51,9 @@ const bonusTexts = {
     columns: { deliveredAt: 'Date', orderNumber: 'Order number', amount: 'Amount', reason: 'Reason' },
     reasons: {
       ORDER_SHARE: '1% of the order value excluding VAT',
-      COMMISSION_CAP: 'Cap: half of the commission'
+      COMMISSION_CAP: 'Cap: half of the commission',
+      TIME_OF_DAY: 'DKK 10 for delivering before 08:00 or after 22:00',
+      TOP_RATING: 'DKK 5 for a 5-star rating from the customer'
     }
   }
 };
@@ -74,12 +78,20 @@ function formatDate(value, texts) {
   return new Intl.DateTimeFormat(texts.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+// The base reason plus any extra bonuses, so the reason explains the whole amount.
+function reasonText(row, texts) {
+  return [row.reason, ...(row.extras ?? [])]
+    .filter(Boolean)
+    .map((reason) => texts.reasons[reason] ?? reason)
+    .join(' + ');
+}
+
 function columnsFor(texts, money) {
   return [
     { key: 'deliveredAt', label: texts.columns.deliveredAt, render: (row) => formatDate(row.deliveredAt, texts) },
     { key: 'orderNumber', label: texts.columns.orderNumber, render: (row) => <strong>#{row.orderNumber}</strong> },
     { key: 'amount', label: texts.columns.amount, render: (row) => money.format(row.amount ?? 0) },
-    { key: 'reason', label: texts.columns.reason, render: (row) => texts.reasons[row.reason] ?? row.reason }
+    { key: 'reason', label: texts.columns.reason, render: (row) => reasonText(row, texts) }
   ];
 }
 
