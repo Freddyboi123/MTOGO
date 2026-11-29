@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CourierPanel from './CourierPanel';
 import { FeatureFlagContext } from '../../featureFlags/FeatureFlagContext';
+import { LanguageContext } from '../../language/LanguageContext';
 import { acceptDelivery, completeDelivery, getAvailableDeliveries, getMyBonuses, getMyDeliveries, pickUpDelivery, startPickupDelivery } from '../../utils/api';
 
 vi.mock('../../components/DashboardLayout', () => ({
@@ -160,11 +161,13 @@ function lastMonth() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
-async function renderBonuses(flags = { deliveryBonus: true }) {
+async function renderBonuses(flags = { deliveryBonus: true }, language = 'da') {
   await act(async () => root.render(
-    <FeatureFlagContext.Provider value={flags}>
-      <MemoryRouter initialEntries={['/chauffoerpanel/indtjening']}><CourierPanel /></MemoryRouter>
-    </FeatureFlagContext.Provider>
+    <LanguageContext.Provider value={{ language, setLanguage: () => {} }}>
+      <FeatureFlagContext.Provider value={flags}>
+        <MemoryRouter initialEntries={['/chauffoerpanel/indtjening']}><CourierPanel /></MemoryRouter>
+      </FeatureFlagContext.Provider>
+    </LanguageContext.Provider>
   ));
 }
 
@@ -225,5 +228,17 @@ describe('US-13 bonus overview', () => {
 
     expect(getMyBonuses).not.toHaveBeenCalled();
     expect(container.textContent).toContain('Bonusser er ikke slået til endnu.');
+  });
+
+  it('shows the bonus page in English when English is chosen', async () => {
+    getMyBonuses.mockResolvedValue({ data: overview });
+    await renderBonuses({ deliveryBonus: true }, 'en');
+
+    expect(container.textContent).toContain('My bonuses');
+    expect(container.textContent).toContain('Total bonus for');
+    expect(container.textContent).toContain('2 deliveries with a bonus');
+    expect(container.textContent).toContain('1% of the order value excluding VAT');
+    expect(container.textContent).toContain('Cap: half of the commission');
+    expect(button('Next month →').disabled).toBe(true);
   });
 });
