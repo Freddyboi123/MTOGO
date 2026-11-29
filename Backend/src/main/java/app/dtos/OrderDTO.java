@@ -28,6 +28,7 @@ public class OrderDTO {
     private LocalDateTime createdAt;
     private LocalDateTime expectedDeliveryAt;
     private List<OrderLineDTO> lines;
+    private FeedbackDTO feedback;
 
     // Admin only
     private UserDTO customer;
