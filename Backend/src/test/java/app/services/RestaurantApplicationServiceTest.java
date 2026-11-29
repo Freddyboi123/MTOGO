@@ -17,10 +17,16 @@ import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -283,5 +289,73 @@ class RestaurantApplicationServiceTest {
                 () -> service.resubmitApplication(applicant.getId(), application.getId(), applicationDTO()));
 
         assertEquals(400, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aFailedApprovalSavesNothing() {
+        UserDAO failingUserDAO = new UserDAO(em) {
+            @Override
+            public User update(User user) {
+                throw new IllegalStateException("The role could not be saved");
+            }
+        };
+        RestaurantApplicationService failing = new RestaurantApplicationService(new RestaurantApplicationDAO(em), restaurantDAO, failingUserDAO);
+        RestaurantApplication application = service.submitApplication(applicant.getId(), applicationDTO());
+
+        assertThrows(IllegalStateException.class,
+                () -> failing.decideApplication(application.getId(), decision(ApplicationStatus.APPROVED, null)));
+
+        assertEquals(ApplicationStatus.PENDING, service.getApplication(application.getId()).getStatus());
+        assertTrue(restaurantDAO.getByOwnerId(applicant.getId()).isEmpty());
+        assertFalse(userDAO.getById(applicant.getId()).getRoles().contains(Role.RESTAURANT_OWNER));
+    }
+
+    // ________________________________________________________
+
+    @RepeatedTest(3)
+    void onlyOneAdminCanDecideTheSameApplicationAtTheSameTime() throws Exception {
+        UUID applicationId = service.submitApplication(applicant.getId(), applicationDTO()).getId();
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        Integer approve;
+        Integer reject;
+        try {
+            Future<Integer> first = executor.submit(() -> decideInOwnEntityManager(applicationId, ApplicationStatus.APPROVED, start));
+            Future<Integer> second = executor.submit(() -> decideInOwnEntityManager(applicationId, ApplicationStatus.REJECTED, start));
+            approve = first.get(30, TimeUnit.SECONDS);
+            reject = second.get(30, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+
+        assertTrue((approve == 200 && reject == 400) || (approve == 400 && reject == 200));
+        try (EntityManager reader = emf.createEntityManager()) {
+            RestaurantApplication saved = new RestaurantApplicationDAO(reader).getById(applicationId);
+            boolean restaurant = !new RestaurantDAO(reader).getByOwnerId(applicant.getId()).isEmpty();
+            boolean role = new UserDAO(reader).getById(applicant.getId()).getRoles().contains(Role.RESTAURANT_OWNER);
+            boolean approved = approve == 200;
+            assertEquals(approved ? ApplicationStatus.APPROVED : ApplicationStatus.REJECTED, saved.getStatus());
+            assertEquals(approved, restaurant);
+            assertEquals(approved, role);
+        }
+    }
+
+    // ________________________________________________________
+
+    private int decideInOwnEntityManager(UUID applicationId, ApplicationStatus status, CyclicBarrier start) throws Exception {
+        try (EntityManager worker = emf.createEntityManager()) {
+            RestaurantApplicationService workerService = new RestaurantApplicationService(
+                    new RestaurantApplicationDAO(worker), new RestaurantDAO(worker), new UserDAO(worker));
+            start.await(10, TimeUnit.SECONDS);
+            try {
+                workerService.decideApplication(applicationId, decision(status, null));
+                return 200;
+            } catch (ApiException exception) {
+                return exception.getStatus();
+            }
+        }
     }
 }

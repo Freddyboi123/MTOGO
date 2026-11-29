@@ -129,31 +129,36 @@ public class RestaurantApplicationService {
     // ________________________________________________________
 
     public RestaurantApplication decideApplication(UUID applicationId, RestaurantApplicationDTO dto) {
-        RestaurantApplication application = getApplication(applicationId);
+        return applicationDAO.inTransaction(() -> {
+            RestaurantApplication application = ErrorHandler.tryEntity(
+                applicationDAO.getLockedById(applicationId),
+                Notifications.APPLICATION_NOT_FOUND.getDisplayName()
+            );
 
-        if (application.getStatus() != ApplicationStatus.PENDING) {
-            throw new ApiException(400, Notifications.APPLICATION_NOT_PENDING.getDisplayName());
-        }
+            if (application.getStatus() != ApplicationStatus.PENDING) {
+                throw new ApiException(400, Notifications.APPLICATION_NOT_PENDING.getDisplayName());
+            }
 
-        ApplicationStatus decision = dto.getStatus();
-        if (decision == null || decision == ApplicationStatus.PENDING) {
-            throw new ApiException(400, Notifications.APPLICATION_DECISION_INVALID.getDisplayName());
-        }
+            ApplicationStatus decision = dto.getStatus();
+            if (decision == null || decision == ApplicationStatus.PENDING) {
+                throw new ApiException(400, Notifications.APPLICATION_DECISION_INVALID.getDisplayName());
+            }
 
-        if (decision == ApplicationStatus.MORE_INFORMATION_NEEDED) {
-            ErrorHandler.tryString(dto.getAdminMessage(), Notifications.APPLICATION_MESSAGE_REQUIRED.getDisplayName());
-            application.setAdminMessage(dto.getAdminMessage());
-        } else if (decision == ApplicationStatus.REJECTED) {
-            application.setAdminMessage(dto.getAdminMessage());
-        }
+            if (decision == ApplicationStatus.MORE_INFORMATION_NEEDED) {
+                ErrorHandler.tryString(dto.getAdminMessage(), Notifications.APPLICATION_MESSAGE_REQUIRED.getDisplayName());
+                application.setAdminMessage(dto.getAdminMessage());
+            } else if (decision == ApplicationStatus.REJECTED) {
+                application.setAdminMessage(dto.getAdminMessage());
+            }
 
-        if (decision == ApplicationStatus.APPROVED) {
-            createRestaurant(application);
-        }
+            if (decision == ApplicationStatus.APPROVED) {
+                createRestaurant(application);
+            }
 
-        application.setStatus(decision);
+            application.setStatus(decision);
 
-        return applicationDAO.update(application);
+            return applicationDAO.update(application);
+        });
     }
 
     // ________________________________________________________
