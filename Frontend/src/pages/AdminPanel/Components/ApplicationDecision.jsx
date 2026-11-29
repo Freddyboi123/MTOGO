@@ -2,11 +2,34 @@ import { useState } from 'react';
 import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
 import styles from '../AdminPanel.module.css';
+import useTexts from '../../../language/useTexts';
+
+const decisionTexts = {
+  da: {
+    sentMessage: 'BESKED TIL ANSØGER',
+    message: 'Besked til ansøger',
+    placeholder: 'Skriv en begrundelse ved afvisning, eller bed om yderligere oplysninger…',
+    missing: 'Skriv hvad der mangler, før du beder om flere oplysninger.',
+    saving: 'Gemmer…',
+    reject: 'Afvis',
+    askMore: 'Bed om oplysninger'
+  },
+  en: {
+    sentMessage: 'MESSAGE TO THE APPLICANT',
+    message: 'Message to the applicant',
+    placeholder: 'Write a reason for a rejection, or ask for more information…',
+    missing: 'Write what is missing before you ask for more information.',
+    saving: 'Saving…',
+    reject: 'Reject',
+    askMore: 'Ask for information'
+  }
+};
 
 export default function ApplicationDecision({ application, approveLabel, submitting, onDecide }) {
   const [message, setMessage] = useState('');
   const [messageMissing, setMessageMissing] = useState(false);
   const pending = application.status === 'PENDING';
+  const texts = useTexts(decisionTexts);
 
   function requestMoreInformation() {
     if (!message.trim()) {
@@ -20,7 +43,7 @@ export default function ApplicationDecision({ application, approveLabel, submitt
     return (
       application.adminMessage && (
         <div className={styles.caseSection}>
-          <div className={ui.sectionLabel}>BESKED TIL ANSØGER</div>
+          <div className={ui.sectionLabel}>{texts.sentMessage}</div>
           <p className={styles.caseValue}>{application.adminMessage}</p>
         </div>
       )
@@ -30,7 +53,7 @@ export default function ApplicationDecision({ application, approveLabel, submitt
   return (
     <>
       <div className={cx(ui.field, styles.caseSection)}>
-        <label htmlFor="applicant-message">Besked til ansøger</label>
+        <label htmlFor="applicant-message">{texts.message}</label>
         <textarea
           id="applicant-message"
           value={message}
@@ -38,11 +61,11 @@ export default function ApplicationDecision({ application, approveLabel, submitt
             setMessage(e.target.value);
             setMessageMissing(false);
           }}
-          placeholder="Skriv en begrundelse ved afvisning, eller bed om yderligere oplysninger…"
+          placeholder={texts.placeholder}
         />
         {messageMissing && (
           <p className={styles.errorText}>
-            Skriv hvad der mangler, før du beder om flere oplysninger.
+            {texts.missing}
           </p>
         )}
       </div>
@@ -53,14 +76,14 @@ export default function ApplicationDecision({ application, approveLabel, submitt
           disabled={submitting}
           onClick={() => onDecide(application.id, 'APPROVED', message)}
         >
-          {submitting ? 'Gemmer…' : approveLabel}
+          {submitting ? texts.saving : approveLabel}
         </button>
         <button
           className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
           disabled={submitting}
           onClick={() => onDecide(application.id, 'REJECTED', message)}
         >
-          Afvis
+          {texts.reject}
         </button>
       </div>
       <button
@@ -68,7 +91,7 @@ export default function ApplicationDecision({ application, approveLabel, submitt
         disabled={submitting}
         onClick={requestMoreInformation}
       >
-        Bed om oplysninger
+        {texts.askMore}
       </button>
     </>
   );

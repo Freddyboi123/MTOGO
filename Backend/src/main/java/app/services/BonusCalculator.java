@@ -1,5 +1,7 @@
 package app.services;
 
+import app.enums.BonusReason;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -55,5 +57,18 @@ public class BonusCalculator {
         return agentRating != null && agentRating == TOP_RATING
                 ? RATING_BONUS
                 : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    // ________________________________________________________
+
+    public BonusReason reason(BigDecimal totalExclVat, BigDecimal commission) {
+        if (totalExclVat == null || commission == null) {
+            return BonusReason.ORDER_SHARE;
+        }
+
+        BigDecimal bonus = totalExclVat.multiply(BONUS_RATE);
+        BigDecimal maximum = commission.multiply(MAX_SHARE_OF_COMMISSION);
+
+        return bonus.compareTo(maximum) > 0 ? BonusReason.COMMISSION_CAP : BonusReason.ORDER_SHARE;
     }
 }

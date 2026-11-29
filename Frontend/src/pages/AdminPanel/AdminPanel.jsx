@@ -6,17 +6,39 @@ import Restaurants from './Components/Restaurants';
 import Couriers from './Components/Couriers';
 import Applications from './Components/Applications';
 import Orders from './Components/Orders';
+import useTexts from '../../language/useTexts';
+import useFeatureFlag from '../../featureFlags/useFeatureFlag';
 
-const sections = [
-  { path: '/', label: 'Overblik' },
-  { path: '/restauranter', label: 'Restauranter' },
-  { path: '/chauffoerer', label: 'Chauffører' },
-  { path: '/ansoegninger/*', label: 'Ansøgninger' },
-  { path: '/ordrer', label: 'Ordrer' }
-];
+const adminPanelTexts = {
+  da: {
+    breadcrumb: 'Administration',
+    sections: {
+      '/': 'Overblik',
+      '/restauranter': 'Restauranter',
+      '/chauffoerer': 'Chauffører',
+      '/ansoegninger/*': 'Ansøgninger',
+      '/ordrer': 'Ordrer'
+    }
+  },
+  en: {
+    breadcrumb: 'Administration',
+    sections: {
+      '/': 'Overview',
+      '/restauranter': 'Restaurants',
+      '/chauffoerer': 'Couriers',
+      '/ansoegninger/*': 'Applications',
+      '/ordrer': 'Orders'
+    }
+  }
+};
+
+const sections = ['/', '/restauranter', '/chauffoerer', '/ansoegninger/*', '/ordrer'].map((path) => ({ path }));
 
 
 export default function AdminPanel() {
+  const texts = useTexts(adminPanelTexts);
+  const driverApplication = useFeatureFlag('driverApplication');
+
   if (!isLoggedIn()) {
     return <Navigate to="/login" replace />;
   }
@@ -28,14 +50,14 @@ export default function AdminPanel() {
           key={section.path}
           path={section.path}
           element={
-            <AdminLayout breadcrumb={`Administration  /  ${section.label}`}>
+            <AdminLayout breadcrumb={`${texts.breadcrumb}  /  ${texts.sections[section.path]}`}>
               {section.path === '/' && <Overview />}
               {section.path === '/restauranter' && <Restaurants />}
               {section.path === '/chauffoerer' && <Couriers />}
               {section.path === '/ansoegninger/*' && (
                 <Routes>
                   <Route path="restaurant" element={<Applications type="restaurant" />} />
-                  <Route path="chauffoer" element={<Applications type="chauffoer" />} />
+                  {driverApplication && <Route path="chauffoer" element={<Applications type="chauffoer" />} />}
                   <Route path="*" element={<Navigate to="restaurant" replace />} />
                 </Routes>
               )}

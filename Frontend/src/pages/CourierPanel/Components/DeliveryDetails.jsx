@@ -3,6 +3,32 @@ import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
 import styles from '../CourierPanel.module.css';
 import DeliveryEstimate from './DeliveryEstimate';
+import useTexts from '../../../language/useTexts';
+
+const deliveryDetailsTexts = {
+  da: {
+    title: 'Ordredetaljer',
+    choose: 'Vælg en levering for at se afhentnings- og leveringsadresse.',
+    orderNumber: 'Ordrenummer:',
+    pickup: 'RESTAURANT / AFHENTNING',
+    delivery: 'KUNDE / LEVERING',
+    expectedPickup: 'FORVENTET AFHENTNING',
+    status: 'LEVERINGSSTATUS',
+    accepting: 'Accepterer...',
+    accept: 'Accepter levering'
+  },
+  en: {
+    title: 'Order details',
+    choose: 'Choose a delivery to see the pickup and delivery address.',
+    orderNumber: 'Order number:',
+    pickup: 'RESTAURANT / PICKUP',
+    delivery: 'CUSTOMER / DELIVERY',
+    expectedPickup: 'EXPECTED PICKUP',
+    status: 'DELIVERY STATUS',
+    accepting: 'Accepting...',
+    accept: 'Accept delivery'
+  }
+};
 
 export default function DeliveryDetails({
   selected,
@@ -19,25 +45,27 @@ export default function DeliveryDetails({
   onStatusUpdate,
   onAccept
 }) {
+  const texts = useTexts(deliveryDetailsTexts);
+
   return (
-    <section aria-label="Ordredetaljer" className={ui.block}>
-      <h2 className={styles.detailsTitle}>Ordredetaljer</h2>
+    <section aria-label={texts.title} className={ui.block}>
+      <h2 className={styles.detailsTitle}>{texts.title}</h2>
       {!selected ? (
-        <p className={styles.message}>Vælg en levering for at se afhentnings- og leveringsadresse.</p>
+        <p className={styles.message}>{texts.choose}</p>
       ) : (
         <>
-          <p className={styles.orderNumber}>Ordrenummer: {selected.orderId}</p>
+          <p className={styles.orderNumber}>{texts.orderNumber} {selected.orderId}</p>
           <div className={styles.detail}>
-            <span className={ui.sectionLabel}>RESTAURANT / AFHENTNING</span>
+            <span className={ui.sectionLabel}>{texts.pickup}</span>
             <strong>{selected.restaurantName}</strong>
             <p>{pickupAddress}</p>
           </div>
           <div className={styles.detail}>
-            <span className={ui.sectionLabel}>KUNDE / LEVERING</span>
+            <span className={ui.sectionLabel}>{texts.delivery}</span>
             <p>{deliveryAddress}</p>
           </div>
           <div className={styles.detail}>
-            <span className={ui.sectionLabel}>FORVENTET AFHENTNING</span>
+            <span className={ui.sectionLabel}>{texts.expectedPickup}</span>
             <p>{pickupTime}</p>
           </div>
           {myDeliveries && selected.orderStatus !== 'CANCELLED' && (
@@ -50,7 +78,7 @@ export default function DeliveryDetails({
           )}
           {myDeliveries ? (
             <div className={styles.detail}>
-              <span className={ui.sectionLabel}>LEVERINGSSTATUS</span>
+              <span className={ui.sectionLabel}>{texts.status}</span>
               <p>{statusLabel}</p>
               {actionLabel && (
                 <button
@@ -70,7 +98,7 @@ export default function DeliveryDetails({
               disabled={accepting !== null}
               onClick={() => onAccept(selected.orderId)}
             >
-              {accepting === selected.orderId ? 'Accepterer...' : 'Accepter levering'}
+              {accepting === selected.orderId ? texts.accepting : texts.accept}
             </button>
           )}
         </>

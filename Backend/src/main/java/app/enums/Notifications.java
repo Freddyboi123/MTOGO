@@ -101,6 +101,8 @@ public enum Notifications {
     DELIVERY_STATUS_INVALID("This delivery cannot be updated from its current status"),
     DELIVERY_ESTIMATE_INVALID("The minutes to pick up and to deliver must be whole numbers between 1 and 240"),
     DELIVERY_FEATURE_DISABLED("Not found"),
+    DRIVER_APPLICATION_FEATURE_DISABLED("Not found"),
+    BONUS_MONTH_INVALID("The month must be written as YYYY-MM"),
 
     // RESTAURANTS AND MENUS
     RESTAURANT_CREATED("Restaurant %s was created"),
@@ -108,6 +110,7 @@ public enum Notifications {
     RESTAURANT_NAME_REQUIRED("You must enter a name for the restaurant"),
     RESTAURANT_VISIBILITY_INVALID("You must send active as true or false"),
     RESTAURANT_VISIBILITY_CHANGED("Restaurant %s is now %s"),
+    RESTAURANT_UPDATED("Restaurant %s was updated"),
     OWNER_NOT_FOUND("The owner was not found"),
     NOT_RESTAURANT_OWNER("Only the owner of the restaurant can change its menu"),
     CATEGORY_ADDED("Category %s was added to the menu"),

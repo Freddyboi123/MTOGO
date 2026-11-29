@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addMenuItem, updateMenuItem } from '../../../utils/api';
+import { addMenuCategory, addMenuItem, updateMenuItem } from '../../../utils/api';
 import useTexts from '../../../language/useTexts';
 import Panel from '../../../components/Panel';
 import DataTable from '../../../components/DataTable';
@@ -11,8 +11,14 @@ const menuPanelTranslations = {
   da: {
     title: 'Menu & varer',
     add: '+ Tilføj vare',
+    addCategory: '+ Tilføj kategori',
+    categoryName: 'Kategoriens navn',
+    saveCategory: 'Gem kategori',
+    category: 'Kategori',
+    noCategories: 'Opret en kategori, fx "Pizza" eller "Drikkevarer", før du tilføjer varer.',
     columns: {
       name: 'Vare',
+      category: 'Kategori',
       price: 'Pris',
       available: 'Tilgængelig',
       actions: 'Handling'
@@ -35,8 +41,14 @@ const menuPanelTranslations = {
   en: {
     title: 'Menu & items',
     add: '+ Add item',
+    addCategory: '+ Add category',
+    categoryName: 'Category name',
+    saveCategory: 'Save category',
+    category: 'Category',
+    noCategories: 'Create a category, e.g. "Pizza" or "Drinks", before you add items.',
     columns: {
       name: 'Item',
+      category: 'Category',
       price: 'Price',
       available: 'Available',
       actions: 'Action'
@@ -58,16 +70,20 @@ const menuPanelTranslations = {
   }
 };
 
-const emptyForm = { name: '', description: '', price: '' };
+const emptyForm = { name: '', description: '', price: '', categoryId: '' };
 
-export default function MenuPanel({ categories, onMenuChanged }) {
+export default function MenuPanel({ restaurantId, categories, onMenuChanged }) {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [categoryName, setCategoryName] = useState('');
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const menuPanelTexts = useTexts(menuPanelTranslations);
 
-  const items = categories.flatMap((category) => category.items ?? []);
+  const items = categories.flatMap((category) =>
+    (category.items ?? []).map((item) => ({ ...item, categoryName: category.name }))
+  );
 
   function closeForm() {
     setEditing(null);
@@ -81,13 +97,39 @@ export default function MenuPanel({ categories, onMenuChanged }) {
       closeForm();
       return;
     }
+    setAddingCategory(false);
     setEditing('new');
-    setForm(emptyForm);
+    setForm({ ...emptyForm, categoryId: categories[0]?.id ?? '' });
+  }
+
+  function openAddCategory() {
+    setError('');
+    setSaved('');
+    closeForm();
+    setCategoryName('');
+    setAddingCategory(!addingCategory);
+  }
+
+  async function handleCategorySubmit(event) {
+    event.preventDefault();
+    setError('');
+    setSaved('');
+    try {
+      const sortOrder = categories.reduce((max, category) => Math.max(max, category.sortOrder ?? 0), 0) + 1;
+      await addMenuCategory(restaurantId, { name: categoryName, sortOrder });
+      setSaved(`${categoryName} ${menuPanelTexts.saved}`);
+      setAddingCategory(false);
+      setCategoryName('');
+      await onMenuChanged();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   function openEdit(item) {
     setError('');
     setSaved('');
+    setAddingCategory(false);
     setEditing(item.id);
     setForm({ name: item.name, description: item.description ?? '', price: String(item.price) });
   }
@@ -101,10 +143,11 @@ export default function MenuPanel({ categories, onMenuChanged }) {
     setError('');
     setSaved('');
     try {
+      const { categoryId, ...item } = form;
       if (editing === 'new') {
-        await addMenuItem(categories[0].id, form);
+        await addMenuItem(categoryId, item);
       } else {
-        await updateMenuItem(editing, form);
+        await updateMenuItem(editing, item);
       }
       setSaved(`${form.name} ${menuPanelTexts.saved}`);
       closeForm();
@@ -128,6 +171,7 @@ export default function MenuPanel({ categories, onMenuChanged }) {
 
   const columns = [
     { key: 'name', label: menuPanelTexts.columns.name },
+    { key: 'categoryName', label: menuPanelTexts.columns.category },
     { key: 'price', label: menuPanelTexts.columns.price, render: (item) => <span className={styles.nowrap}>{item.price} kr.</span> },
     {
       key: 'available',
@@ -166,17 +210,64 @@ export default function MenuPanel({ categories, onMenuChanged }) {
         title={menuPanelTexts.title}
         subtitle={`${categories.length} ${menuPanelTexts.categoryCount} · ${items.length} ${menuPanelTexts.itemCount}`}
         controls={
-          <button
-            className={cx(ui.btn, ui.btnDark, ui.btnSmall, styles.addItem)}
-            onClick={openAdd}
-            disabled={categories.length === 0}
-          >
-            {menuPanelTexts.add}
-          </button>
+          <div className={cx(styles.addItem, styles.formActions)}>
+            <button
+              type="button"
+              className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
+              onClick={openAddCategory}
+            >
+              {menuPanelTexts.addCategory}
+            </button>
+            <button
+              type="button"
+              className={cx(ui.btn, ui.btnDark, ui.btnSmall)}
+              onClick={openAdd}
+              disabled={categories.length === 0}
+            >
+              {menuPanelTexts.add}
+            </button>
+          </div>
         }
       >
+        {categories.length === 0 && !addingCategory && (
+          <p className={cx(ui.fieldHint, styles.menuError)}>{menuPanelTexts.noCategories}</p>
+        )}
+        {addingCategory && (
+          <form onSubmit={handleCategorySubmit} className={cx(ui.stack, styles.menuForm)}>
+            <div className={ui.field}>
+              <label htmlFor="category-name">{menuPanelTexts.categoryName}</label>
+              <input
+                id="category-name"
+                value={categoryName}
+                onChange={(event) => setCategoryName(event.target.value)}
+              />
+            </div>
+            <div className={styles.formActions}>
+              <button type="submit" className={cx(ui.btn, ui.btnDark, ui.btnSmall)}>
+                {menuPanelTexts.saveCategory}
+              </button>
+              <button
+                type="button"
+                className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
+                onClick={() => setAddingCategory(false)}
+              >
+                {menuPanelTexts.cancel}
+              </button>
+            </div>
+          </form>
+        )}
         {editing && (
           <form onSubmit={handleSubmit} className={cx(ui.stack, styles.menuForm)}>
+            {editing === 'new' && (
+              <div className={ui.field}>
+                <label htmlFor="item-category">{menuPanelTexts.category}</label>
+                <select id="item-category" name="categoryId" value={form.categoryId} onChange={updateField}>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>{category.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className={ui.field}>
               <label htmlFor="item-name">{menuPanelTexts.name}</label>
               <input id="item-name" name="name" value={form.name} onChange={updateField} />

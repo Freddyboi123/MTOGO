@@ -2,6 +2,8 @@ package app.services;
 
 import app.daos.DeliveryStatusDAO;
 import app.dtos.DeliveryAssignmentDTO;
+import app.dtos.DeliveryBonusDTO;
+import app.dtos.DeliveryBonusOverviewDTO;
 import app.entities.*;
 import app.enums.DeliveryStatus;
 import app.enums.FeatureFlag;
@@ -14,8 +16,10 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.LockModeType;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -72,6 +76,32 @@ public class DeliveryAssignmentService {
             return new DeliveryStatusDAO(reader).findActiveByUser(userId).stream()
                     .map(delivery -> toDTO(delivery.getOrder(), delivery)).toList();
         }
+    }
+
+    // ________________________________________________________
+
+    public DeliveryBonusOverviewDTO bonuses(UUID userId, YearMonth month) {
+        try (EntityManager reader = emf.createEntityManager()) {
+            List<DeliveryBonusDTO> bonuses = new DeliveryStatusDAO(reader)
+                    .findBonusesByUser(userId, month.atDay(1).atStartOfDay(), month.plusMonths(1).atDay(1).atStartOfDay())
+                    .stream().map(this::toBonusDTO).toList();
+            BigDecimal total = bonuses.stream().map(DeliveryBonusDTO::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+            return DeliveryBonusOverviewDTO.builder().month(month.toString()).total(total).bonuses(bonuses).build();
+        }
+    }
+
+    // ________________________________________________________
+
+    private DeliveryBonusDTO toBonusDTO(Delivery delivery) {
+        Order order = delivery.getOrder();
+        return DeliveryBonusDTO.builder()
+                .orderId(order.getId())
+                .orderNumber(order.getId().toString().substring(0, 8).toUpperCase())
+                .deliveredAt(delivery.getDeliveredAt())
+                .amount(delivery.getBonusAmount())
+                .reason(bonusCalculator.reason(order.getTotalExclVat(), order.getCommissionAmount()))
+                .build();
     }
 
     // ________________________________________________________

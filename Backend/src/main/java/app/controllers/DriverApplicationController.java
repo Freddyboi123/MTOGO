@@ -4,14 +4,18 @@ import app.controllers.generic.BaseController;
 import app.dtos.DriverApplicationDTO;
 import app.dtos.UserDTO;
 import app.entities.DriverApplication;
+import app.enums.FeatureFlag;
 import app.enums.Notifications;
 import app.enums.Role;
+import app.exceptions.ApiException;
 import app.mappers.DriverApplicationMapper;
 import app.services.DriverApplicationService;
+import app.services.FeatureFlagService;
 import app.services.MailService;
 import app.utils.ErrorHandler;
 import io.javalin.apibuilder.EndpointGroup;
 import io.javalin.http.Context;
+import io.javalin.http.Handler;
 
 import java.util.List;
 import java.util.Map;
@@ -23,25 +27,52 @@ import static io.javalin.apibuilder.ApiBuilder.put;
 
 public class DriverApplicationController extends BaseController<DriverApplication, DriverApplicationDTO> {
 
-    private final DriverApplicationService applicationService = new DriverApplicationService();
+    private final DriverApplicationService applicationService;
+    private final FeatureFlagService featureFlags;
 
     // ________________________________________________________
 
     public DriverApplicationController() {
+        this(new DriverApplicationService(), new FeatureFlagService());
+    }
+
+    // ________________________________________________________
+
+    DriverApplicationController(DriverApplicationService applicationService, FeatureFlagService featureFlags) {
         super(DriverApplication.class, new DriverApplicationMapper());
+        this.applicationService = applicationService;
+        this.featureFlags = featureFlags;
     }
 
     // ________________________________________________________
 
     public static EndpointGroup registerRoutes() {
-        DriverApplicationController controller = new DriverApplicationController();
+        return registerRoutes(new DriverApplicationService(), new FeatureFlagService());
+    }
+
+    // ________________________________________________________
+
+    static EndpointGroup registerRoutes(DriverApplicationService applicationService, FeatureFlagService featureFlags) {
+        DriverApplicationController controller = new DriverApplicationController(applicationService, featureFlags);
         return () -> {
-            post("/driver-applications", controller::submitApplication, Role.CUSTOMER, Role.RESTAURANT_OWNER);
-            get("/driver-applications", controller::getAll, Role.ADMIN);
-            get("/driver-application/{id}", controller::getByID, Role.ADMIN);
-            get("/my-driver-applications", controller::getMyApplications, Role.CUSTOMER, Role.RESTAURANT_OWNER);
-            put("/driver-application/{id}", controller::resubmitApplication, Role.CUSTOMER, Role.RESTAURANT_OWNER);
-            put("/driver-application/{id}/decision", controller::decideApplication, Role.ADMIN);
+            post("/driver-applications", controller.whenEnabled(controller::submitApplication), Role.CUSTOMER, Role.RESTAURANT_OWNER);
+            get("/driver-applications", controller.whenEnabled(controller::getAll), Role.ADMIN);
+            get("/driver-application/{id}", controller.whenEnabled(controller::getByID), Role.ADMIN);
+            get("/my-driver-applications", controller.whenEnabled(controller::getMyApplications), Role.CUSTOMER, Role.RESTAURANT_OWNER);
+            put("/driver-application/{id}", controller.whenEnabled(controller::resubmitApplication), Role.CUSTOMER, Role.RESTAURANT_OWNER);
+            put("/driver-application/{id}/decision", controller.whenEnabled(controller::decideApplication), Role.ADMIN);
+        };
+    }
+
+    // ________________________________________________________
+
+    // When the flag is off the routes answer 404, as if they did not exist
+    private Handler whenEnabled(Handler handler) {
+        return ctx -> {
+            if (!featureFlags.isEnabled(FeatureFlag.DRIVER_APPLICATION)) {
+                throw new ApiException(404, Notifications.DRIVER_APPLICATION_FEATURE_DISABLED.getDisplayName());
+            }
+            handler.handle(ctx);
         };
     }
 

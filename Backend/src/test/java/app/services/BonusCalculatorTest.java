@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import app.enums.BonusReason;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -119,5 +121,18 @@ class BonusCalculatorTest {
                                                         Integer rating, String expected) {
         assertEquals(new BigDecimal(expected), calculator.calculate(new BigDecimal(total), new BigDecimal(commission),
                 LocalDateTime.parse(deliveredAt), rating));
+    }
+
+    // ________________________________________________________
+
+    @ParameterizedTest
+    @CsvSource({
+            "1000, 46.00, ORDER_SHARE",
+            "1000, 20.00, ORDER_SHARE",
+            "1000, 10.00, COMMISSION_CAP",
+            "500, 6.00, COMMISSION_CAP"
+    })
+    void theReasonSaysWhetherTheBonusWasCappedByTheCommission(String total, String commission, BonusReason expected) {
+        assertEquals(expected, calculator.reason(new BigDecimal(total), new BigDecimal(commission)));
     }
 }
