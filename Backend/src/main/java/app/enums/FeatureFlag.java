@@ -12,7 +12,8 @@ public enum FeatureFlag {
     ORDER_STATUS("orderStatus"),
     RATINGS("ratings"),
     MANAGEMENT_DASHBOARD("managementDashboard"),
-    LANGUAGE_CHOICE("languageChoice");
+    LANGUAGE_CHOICE("languageChoice"),
+    DRIVER_APPLICATION("driverApplication");
 
     // ________________________________________________________
 

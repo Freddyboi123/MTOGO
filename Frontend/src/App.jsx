@@ -27,6 +27,7 @@ export default function App() {
   const restaurantOverview = useFeatureFlag('restaurantOverview');
   const deliveryOverview = useFeatureFlag('deliveryOverview');
   const ordering = useFeatureFlag('ordering');
+  const driverApplication = useFeatureFlag('driverApplication');
 
   return (
     <Routes>
@@ -43,7 +44,7 @@ export default function App() {
         path="/ansoeg/restaurant"
         element={<ApplicationRedirect type="restaurant" />}
       />
-      <Route path="/ansoeg/chauffoer" element={<ApplicationRedirect type="driver" />} />
+      {driverApplication && <Route path="/ansoeg/chauffoer" element={<ApplicationRedirect type="driver" />} />}
       <Route path="/min-profil" element={<Profile />} />
       <Route path="/help" element={<FAQ />} />
       <Route path="/restaurantpanel"element={<Navigate to="/min-profil" state={{ section: 'Mine restauranter' }} replace />}/>

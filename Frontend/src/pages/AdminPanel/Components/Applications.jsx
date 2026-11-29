@@ -4,10 +4,12 @@ import styles from '../AdminPanel.module.css';
 import PageHead from './PageHead';
 import RestaurantApplications from './RestaurantApplications';
 import CourierApplications from './CourierApplications';
+import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
 
 export default function Applications({ type }) {
   const counts = useApplicationCounts();
-  const restaurants = type === 'restaurant';
+  const driverApplication = useFeatureFlag('driverApplication');
+  const restaurants = type === 'restaurant' || !driverApplication;
 
   return (
     <>
@@ -24,13 +26,14 @@ export default function Applications({ type }) {
             Restauranter · {counts.restaurants}
           </Link>
         )}
-        {restaurants ? (
-          <Link to="/admin/ansoegninger/chauffoer" className={styles.tab}>
-            Chauffører · {counts.couriers}
-          </Link>
-        ) : (
-          <button className={styles.tabActive}>Chauffører · {counts.couriers}</button>
-        )}
+        {driverApplication &&
+          (restaurants ? (
+            <Link to="/admin/ansoegninger/chauffoer" className={styles.tab}>
+              Chauffører · {counts.couriers}
+            </Link>
+          ) : (
+            <button className={styles.tabActive}>Chauffører · {counts.couriers}</button>
+          ))}
         <span className={styles.tabsRight}>{counts.total} ansøgninger afventer handling</span>
       </div>
 
