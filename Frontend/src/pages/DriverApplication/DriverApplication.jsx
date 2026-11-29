@@ -10,34 +10,79 @@ import ui from '../../styles/shared.module.css';
 import styles from './DriverApplication.module.css';
 import DriverApplicationForm from './Components/DriverApplicationForm';
 import DriverApplicationCard from './Components/DriverApplicationCard';
+import useTexts from '../../language/useTexts';
 
 export const vehicleLabels = {
-  BIKE: 'Cykel',
-  E_BIKE: 'Elcykel',
-  SCOOTER: 'Scooter',
-  CAR: 'Bil'
+  da: {
+    BIKE: 'Cykel',
+    E_BIKE: 'Elcykel',
+    SCOOTER: 'Scooter',
+    CAR: 'Bil'
+  },
+  en: {
+    BIKE: 'Bike',
+    E_BIKE: 'E-bike',
+    SCOOTER: 'Scooter',
+    CAR: 'Car'
+  }
 };
 
 export const regionLabels = {
-  CAPITAL: 'Region Hovedstaden',
-  ZEALAND: 'Region Sjælland',
-  SOUTHERN_DENMARK: 'Region Syddanmark',
-  CENTRAL_JUTLAND: 'Region Midtjylland',
-  NORTH_JUTLAND: 'Region Nordjylland'
+  da: {
+    CAPITAL: 'Region Hovedstaden',
+    ZEALAND: 'Region Sjælland',
+    SOUTHERN_DENMARK: 'Region Syddanmark',
+    CENTRAL_JUTLAND: 'Region Midtjylland',
+    NORTH_JUTLAND: 'Region Nordjylland'
+  },
+  en: {
+    CAPITAL: 'Capital Region',
+    ZEALAND: 'Region Zealand',
+    SOUTHERN_DENMARK: 'Region of Southern Denmark',
+    CENTRAL_JUTLAND: 'Central Denmark Region',
+    NORTH_JUTLAND: 'North Denmark Region'
+  }
 };
 
 export const timeOfDayLabels = {
-  MORNING: 'Morgen',
-  MIDDAY: 'Middag',
-  EVENING: 'Aften',
-  NIGHT: 'Nat'
+  da: {
+    MORNING: 'Morgen',
+    MIDDAY: 'Middag',
+    EVENING: 'Aften',
+    NIGHT: 'Nat'
+  },
+  en: {
+    MORNING: 'Morning',
+    MIDDAY: 'Midday',
+    EVENING: 'Evening',
+    NIGHT: 'Night'
+  }
 };
 
 export const statusLabels = {
-  PENDING: 'Under behandling',
-  APPROVED: 'Godkendt',
-  REJECTED: 'Afvist',
-  MORE_INFORMATION_NEEDED: 'Mangler oplysninger'
+  da: {
+    PENDING: 'Under behandling',
+    APPROVED: 'Godkendt',
+    REJECTED: 'Afvist',
+    MORE_INFORMATION_NEEDED: 'Mangler oplysninger'
+  },
+  en: {
+    PENDING: 'In review',
+    APPROVED: 'Approved',
+    REJECTED: 'Rejected',
+    MORE_INFORMATION_NEEDED: 'Missing information'
+  }
+};
+
+const driverApplicationTexts = {
+  da: {
+    hint: 'Ansøg om at blive chaufførpartner, og følg status her.',
+    add: '+ Ny chaufførsansøgning'
+  },
+  en: {
+    hint: 'Apply to become a courier partner, and follow the status here.',
+    add: '+ New courier application'
+  }
 };
 
 const emptyForm = {
@@ -70,6 +115,11 @@ export default function DriverApplication() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const texts = useTexts(driverApplicationTexts);
+  const vehicles = useTexts(vehicleLabels);
+  const regions = useTexts(regionLabels);
+  const timesOfDay = useTexts(timeOfDayLabels);
+  const statuses = useTexts(statusLabels);
 
   async function loadApplications() {
     try {
@@ -153,9 +203,9 @@ export default function DriverApplication() {
   return (
     <>
       <div className={ui.block}>
-        <p className={styles.hint}>Ansøg om at blive chaufførpartner, og følg status her.</p>
+        <p className={styles.hint}>{texts.hint}</p>
         <button className={cx(ui.btn, ui.btnDark, ui.btnBlock, styles.save)} onClick={handleNew}>
-          + Ny chaufførsansøgning
+          {texts.add}
         </button>
         {error && <p className={ui.fieldHint}>{error}</p>}
         {info && <p className={ui.fieldHint}>{info}</p>}
@@ -167,9 +217,9 @@ export default function DriverApplication() {
           form={form}
           profile={profile}
           editing={Boolean(editingId)}
-          vehicleLabels={vehicleLabels}
-          regionLabels={regionLabels}
-          timeOfDayLabels={timeOfDayLabels}
+          vehicleLabels={vehicles}
+          regionLabels={regions}
+          timeOfDayLabels={timesOfDay}
           onChange={handleChange}
           onToggleTime={handleToggleTime}
           onSubmit={handleSubmit}
@@ -181,10 +231,10 @@ export default function DriverApplication() {
           key={application.id}
           application={application}
           labels={{
-            vehicle: vehicleLabels,
-            region: regionLabels,
-            timeOfDay: timeOfDayLabels,
-            status: statusLabels
+            vehicle: vehicles,
+            region: regions,
+            timeOfDay: timesOfDay,
+            status: statuses
           }}
           onEdit={handleEdit}
         />

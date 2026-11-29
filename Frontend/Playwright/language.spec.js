@@ -121,3 +121,51 @@ test('the help page is shown in English', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Do you need help?' })).toBeVisible();
   await expect(page.getByText('How do I order?')).toBeVisible();
 });
+
+async function logInInEnglish(page, email) {
+  await turnOnLanguageChoice(page);
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Adgangskode', { exact: true }).fill('Password123!');
+  await page.getByRole('button', { name: 'Log ind' }).click();
+  await expect(page).toHaveURL('/');
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+}
+
+test('the courier panel is shown in English', async ({ page }) => {
+  await logInInEnglish(page, 'delivery-courier@mtogo.dk');
+
+  await page.goto('/chauffoerpanel');
+  await expect(page.getByRole('heading', { name: 'Available deliveries', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Refresh the list' })).toBeVisible();
+
+  await page.goto('/chauffoerpanel/ture');
+  await expect(page.getByRole('heading', { name: 'My trips', level: 1 })).toBeVisible();
+});
+
+test('the driver application is shown in English', async ({ page }) => {
+  await logInInEnglish(page, 'delivery-customer@mtogo.dk');
+
+  await page.goto('/min-profil');
+  await page.getByRole('button', { name: 'My applications' }).click();
+  await page.getByRole('tab', { name: 'Driver applications' }).click();
+  await page.getByRole('button', { name: '+ New courier application' }).click();
+
+  await expect(page.getByLabel('Means of transport *')).toBeVisible();
+  await expect(page.getByText('Time of day *')).toBeVisible();
+  await expect(page.getByLabel('Morning')).toBeVisible();
+});
+
+test('the admin panel is shown in English', async ({ page }) => {
+  await logInInEnglish(page, 'admin@mtogo.dk');
+
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(page.getByText('Orders in progress')).toBeVisible();
+
+  await page.goto('/admin/ansoegninger/chauffoer');
+  await expect(page.getByRole('heading', { name: 'Courier applications' })).toBeVisible();
+
+  await page.goto('/admin/restauranter');
+  await expect(page.getByPlaceholder('Search by name, contact person or address…')).toBeVisible();
+});
