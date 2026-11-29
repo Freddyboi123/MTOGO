@@ -2,6 +2,9 @@ package app.services;
 
 import app.configs.TestHibernateConfig;
 import app.dtos.DeliveryAssignmentDTO;
+import app.dtos.DeliveryBonusDTO;
+import app.dtos.DeliveryBonusOverviewDTO;
+import app.enums.BonusReason;
 import app.mappers.OrderMapper;
 import app.entities.*;
 import app.enums.DeliveryStatus;
@@ -20,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -273,6 +277,43 @@ class DeliveryStatusServiceTest {
         em.find(Order.class, orderId).setStatus(status);
         em.getTransaction().commit();
         em.clear();
+    }
+
+    private void completeWithBonus() {
+        setOrderTotals("1000", "46.00");
+        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"));
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        service.deliver(orderId, ownerId);
+    }
+
+    @Test
+    void theBonusOverviewShowsEachBonusOfTheMonthWithItsDetailsAndTheTotal() {
+        completeWithBonus();
+
+        DeliveryBonusOverviewDTO overview = service.bonuses(ownerId, YearMonth.now());
+
+        assertEquals(YearMonth.now().toString(), overview.getMonth());
+        assertEquals(new BigDecimal("10.00"), overview.getTotal());
+        assertEquals(1, overview.getBonuses().size());
+        DeliveryBonusDTO bonus = overview.getBonuses().get(0);
+        assertEquals(orderId, bonus.getOrderId());
+        assertEquals(orderId.toString().substring(0, 8).toUpperCase(), bonus.getOrderNumber());
+        assertNotNull(bonus.getDeliveredAt());
+        assertEquals(new BigDecimal("10.00"), bonus.getAmount());
+        assertEquals(BonusReason.ORDER_SHARE, bonus.getReason());
+    }
+
+    @Test
+    void theBonusOverviewLeavesOutOtherMonthsOtherAgentsAndUnfinishedDeliveries() {
+        assertTrue(service.bonuses(ownerId, YearMonth.now()).getBonuses().isEmpty());
+
+        completeWithBonus();
+
+        DeliveryBonusOverviewDTO lastMonth = service.bonuses(ownerId, YearMonth.now().minusMonths(1));
+        assertTrue(lastMonth.getBonuses().isEmpty());
+        assertEquals(new BigDecimal("0.00"), lastMonth.getTotal());
+        assertTrue(service.bonuses(otherId, YearMonth.now()).getBonuses().isEmpty());
     }
 
     @Test

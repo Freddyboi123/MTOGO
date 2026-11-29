@@ -32,6 +32,23 @@ public class DeliveryStatusDAO extends EntityManagerDAO<Delivery> {
                 .getResultList();
     }
 
+    public List<Delivery> findBonusesByUser(UUID userId, LocalDateTime from, LocalDateTime to) {
+        return em.createQuery("""
+                SELECT d FROM Delivery d
+                JOIN FETCH d.order
+                WHERE d.agent.user.id = :userId
+                  AND d.status = :delivered
+                  AND d.bonusAmount IS NOT NULL
+                  AND d.deliveredAt >= :from AND d.deliveredAt < :to
+                ORDER BY d.deliveredAt DESC
+                """, Delivery.class)
+                .setParameter("userId", userId)
+                .setParameter("delivered", DeliveryStatus.DELIVERED)
+                .setParameter("from", from)
+                .setParameter("to", to)
+                .getResultList();
+    }
+
     public Order findLockedOrder(UUID orderId) {
         Order order = em.find(Order.class, orderId, LockModeType.PESSIMISTIC_WRITE);
         if (order != null) {

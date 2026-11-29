@@ -187,6 +187,9 @@ export function saveSession({ token, data }) {
 
 // US-10: authenticated delivery assignment.
 export const getMyDeliveries = () => api('/deliveries/mine');
+// US-13: the delivery agent's bonuses for a month written as YYYY-MM.
+export const getMyBonuses = (month) =>
+  api(`/deliveries/bonuses${month ? `?month=${encodeURIComponent(month)}` : ''}`);
 export const acceptDelivery = (orderId) =>
   api(`/deliveries/${encodeURIComponent(orderId)}/accept`, { method: 'POST' });
 

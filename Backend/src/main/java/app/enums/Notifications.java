@@ -102,6 +102,7 @@ public enum Notifications {
     DELIVERY_ESTIMATE_INVALID("The minutes to pick up and to deliver must be whole numbers between 1 and 240"),
     DELIVERY_FEATURE_DISABLED("Not found"),
     DRIVER_APPLICATION_FEATURE_DISABLED("Not found"),
+    BONUS_MONTH_INVALID("The month must be written as YYYY-MM"),
 
     // RESTAURANTS AND MENUS
     RESTAURANT_CREATED("Restaurant %s was created"),
