@@ -48,6 +48,7 @@ public class PlaywrightServer {
             UserDTO user = ctx.attribute("user");
             ctx.status(201).json(Map.of("orderId", createDeliveryFixture(emf, user.getId())));
         }, Role.DELIVERY_AGENT);
+        setup.getApp().post("/api/test-fixtures/user", ctx -> ctx.status(201).json(createFreshUser(emf)), Role.ANYONE);
         setup.initialize();
 
         Thread.currentThread().join();
@@ -59,11 +60,6 @@ public class PlaywrightServer {
             String password = PasswordService.hashHelper(Populator.OWNER_PASSWORD);
             createUser(em, "delivery-customer@mtogo.dk", Role.CUSTOMER, password);
             createUser(em, "admin@mtogo.dk", Role.ADMIN, password, "Admin", "Test");
-            createUser(em, "applicant-approve@mtogo.dk", Role.CUSTOMER, password, "Approve", "Applicant");
-            createUser(em, "applicant-reject@mtogo.dk", Role.CUSTOMER, password, "Reject", "Applicant");
-            createUser(em, "applicant-info@mtogo.dk", Role.CUSTOMER, password, "Info", "Applicant");
-            createUser(em, "applicant-resubmit@mtogo.dk", Role.CUSTOMER, password, "Resubmit", "Applicant");
-            createUser(em, "applicant-delivery@mtogo.dk", Role.CUSTOMER, password, "Delivery", "Applicant");
             User courier = createUser(em, "delivery-courier@mtogo.dk", Role.DELIVERY_AGENT, password);
             User otherCourier = createUser(em, "delivery-other@mtogo.dk", Role.DELIVERY_AGENT, password);
             em.persist(DeliveryAgent.builder().user(courier).build());
@@ -102,6 +98,18 @@ public class PlaywrightServer {
                 throw exception;
             }
         }
+    }
+
+    private static Map<String, String> createFreshUser(EntityManagerFactory emf) {
+        String id = UUID.randomUUID().toString().substring(0, 8);
+        String email = "fresh-" + id + "@mtogo.dk";
+        String lastname = "Applicant " + id;
+        try (EntityManager em = emf.createEntityManager()) {
+            em.getTransaction().begin();
+            createUser(em, email, Role.CUSTOMER, PasswordService.hashHelper(Populator.OWNER_PASSWORD), "Fresh", lastname);
+            em.getTransaction().commit();
+        }
+        return Map.of("email", email, "name", "Fresh " + lastname);
     }
 
     private static User createUser(EntityManager em, String email, Role role, String password) {
