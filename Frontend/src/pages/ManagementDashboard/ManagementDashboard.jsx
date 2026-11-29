@@ -70,7 +70,7 @@ export default function ManagementDashboard() {
     return <p className={ui.page}>{texts.onlyManagement}</p>;
   }
 
-  const days = dashboard?.periodDays ?? 7;
+  const days = dashboard?.periodDays;
   const number = (value) => Number(value).toLocaleString(language === 'en' ? 'en-GB' : 'da-DK');
   const processingTime = !dashboard
     ? '–'
@@ -84,7 +84,7 @@ export default function ManagementDashboard() {
         <div>
           <p className={ui.eyebrow}>{texts.eyebrow}</p>
           <h1 className={dash.title}>{texts.title}</h1>
-          <p className={dash.subtitle}>{texts.subtitle(days)}</p>
+          {dashboard && <p className={dash.subtitle}>{texts.subtitle(days)}</p>}
         </div>
       </div>
 
@@ -95,7 +95,7 @@ export default function ManagementDashboard() {
         <StatCard
           label={texts.ordersPer24Hours}
           value={dashboard ? number(dashboard.ordersPer24Hours) : '–'}
-          note={texts.ordersPer24HoursNote(days)}
+          note={dashboard ? texts.ordersPer24HoursNote(days) : ''}
         />
         <StatCard label={texts.processingTime} value={processingTime} note={texts.processingTimeNote} />
       </div>

@@ -112,7 +112,6 @@ export const resubmitDriverApplication = (id, body) =>
 
 export const getAdminOverview = () => api('/admin/overview');
 
-// US-20: management dashboard.
 export const getManagementDashboard = () => api('/management/dashboard');
 
 export const getAdminRestaurants = () => api('/admin/restaurants');
