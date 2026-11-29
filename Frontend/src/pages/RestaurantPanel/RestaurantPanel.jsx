@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import useTexts from '../../language/useTexts';
 import DashboardLayout from '../../components/DashboardLayout';
 import { getMyRestaurant } from '../../utils/api';
 import cx from '../../utils/cx';
@@ -13,13 +14,50 @@ import OpeningHours from './Components/OpeningHours';
 import ActiveOrders from './Components/ActiveOrders';
 import useFeatureFlag from '../../featureFlags/useFeatureFlag';
 
-const buildItems = (id, ordering) =>
+const restaurantPanelTranslations = {
+  da: {
+    publicPage: 'Se offentlig side ↗',
+    nav: {
+      overview: 'Overblik',
+      orders: 'Ordrer',
+      restaurant: 'Min restaurant',
+      menu: 'Menu & varer',
+      hours: 'Åbningstider'
+    },
+    role: 'Restaurantpartner',
+    breadcrumb: 'Restaurantpanel',
+    loading: 'Henter restaurant…',
+    back: '← Tilbage til mine restauranter',
+    eyebrow: 'Dit køkken på MTOGO',
+    title: 'Min restaurant',
+    subtitle: 'Administrer din side, hold menuen frisk, og få overblik over dagens ordrer.'
+  },
+  en: {
+    publicPage: 'See public page ↗',
+    nav: {
+      overview: 'Overview',
+      orders: 'Orders',
+      restaurant: 'My restaurant',
+      menu: 'Menu & items',
+      hours: 'Opening hours'
+    },
+    role: 'Restaurant partner',
+    breadcrumb: 'Restaurant panel',
+    loading: 'Loading restaurant…',
+    back: '← Back to my restaurants',
+    eyebrow: 'Your kitchen on MTOGO',
+    title: 'My restaurant',
+    subtitle: 'Manage your page, keep the menu fresh, and get an overview of the orders of the day.'
+  }
+};
+
+const buildItems = (id, ordering, nav) =>
   [
-    { to: `/restaurantpanel/${id}/overblik`, label: 'Overblik' },
-    ordering && { to: `/restaurantpanel/${id}/ordrer`, label: 'Ordrer' },
-    { to: `/restaurantpanel/${id}`, label: 'Min restaurant' },
-    { to: `/restaurantpanel/${id}/menu`, label: 'Menu & varer' },
-    { to: `/restaurantpanel/${id}/aabningstider`, label: 'Åbningstider' }
+    { to: `/restaurantpanel/${id}/overblik`, label: nav.overview },
+    ordering && { to: `/restaurantpanel/${id}/ordrer`, label: nav.orders },
+    { to: `/restaurantpanel/${id}`, label: nav.restaurant },
+    { to: `/restaurantpanel/${id}/menu`, label: nav.menu },
+    { to: `/restaurantpanel/${id}/aabningstider`, label: nav.hours }
   ].filter(Boolean);
 
 const sectionIds = {
@@ -34,6 +72,7 @@ export default function RestaurantPanel() {
   const [myRestaurant, setMyRestaurant] = useState(null);
   const [error, setError] = useState('');
   const ordering = useFeatureFlag('ordering');
+  const texts = useTexts(restaurantPanelTranslations);
 
   async function loadRestaurant() {
     try {
@@ -63,15 +102,15 @@ export default function RestaurantPanel() {
   if (!myRestaurant) {
     return (
       <DashboardLayout
-        role="Restaurantpartner"
-        items={buildItems(id, ordering)}
-        breadcrumb="Restaurantpanel"
-        user="Restaurantpartner"
+        role={texts.role}
+        items={buildItems(id, ordering, texts.nav)}
+        breadcrumb={texts.breadcrumb}
+        user={texts.role}
         helpLink
       >
-        <p className={ui.fieldHint}>{error || 'Henter restaurant…'}</p>
+        <p className={ui.fieldHint}>{error || texts.loading}</p>
         <Link to="/min-profil" state={{ section: 'Mine restauranter' }} className={ui.linkAccent}>
-          ← Tilbage til mine restauranter
+          {texts.back}
         </Link>
       </DashboardLayout>
     );
@@ -79,23 +118,23 @@ export default function RestaurantPanel() {
 
   return (
     <DashboardLayout
-      role="Restaurantpartner"
-      items={buildItems(id, ordering)}
-      breadcrumb={`${myRestaurant.name}  /  Restaurantpanel`}
+      role={texts.role}
+      items={buildItems(id, ordering, texts.nav)}
+      breadcrumb={`${myRestaurant.name}  /  ${texts.breadcrumb}`}
       user="Luca Moretti"
       helpLink
     >
       <div className={dash.head}>
         <div>
-          <p className={ui.eyebrow}>Dit køkken på MTOGO</p>
-          <h1 className={dash.title}>Min restaurant</h1>
+          <p className={ui.eyebrow}>{texts.eyebrow}</p>
+          <h1 className={dash.title}>{texts.title}</h1>
           <p className={dash.subtitle}>
-            Administrer din side, hold menuen frisk, og få overblik over dagens ordrer.
+            {texts.subtitle}
           </p>
         </div>
         <div className={dash.actions}>
           <Link to={`/restaurant/${id}`} className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}>
-            Se offentlig side ↗
+            {texts.publicPage}
           </Link>
         </div>
       </div>

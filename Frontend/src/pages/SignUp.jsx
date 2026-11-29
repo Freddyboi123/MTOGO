@@ -3,8 +3,58 @@ import { Link } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
 import { register } from '../utils/api';
 import cx from '../utils/cx';
+import useTexts from '../language/useTexts';
 import ui from '../styles/shared.module.css';
 import styles from './Auth.module.css';
+
+const authTexts = {
+  da: {
+    email: 'E-mail',
+    emailPlaceholder: 'din@email.dk',
+    password: 'Adgangskode',
+    repeatPassword: 'Gentag adgangskode',
+    show: 'Vis',
+    hide: 'Skjul',
+    passwordRules: 'Brug 8-30 tegn med store og små bogstaver samt mindst ét specialtegn.',
+    signUp: {
+      eyebrow: 'En verden af lokale favoritter',
+      title: 'Din næste livret venter.',
+      lead: 'Opret en konto, og få god smag tættere på.',
+      name: 'Fulde navn',
+      namePlaceholder: 'Dit for- og efternavn',
+      nameError: 'Indtast både for- og efternavn.',
+      passwordPlaceholder: 'Vælg en sikker adgangskode',
+      repeatPlaceholder: 'Gentag adgangskoden',
+      terms: 'Jeg accepterer handelsbetingelserne og har læst privatlivspolitikken.',
+      submit: 'Opret konto',
+      haveAccount: 'Har du allerede en konto?',
+      login: 'Log ind'
+    }
+  },
+  en: {
+    email: 'Email',
+    emailPlaceholder: 'you@email.com',
+    password: 'Password',
+    repeatPassword: 'Repeat password',
+    show: 'Show',
+    hide: 'Hide',
+    passwordRules: 'Use 8-30 characters with upper and lower case letters and at least one special character.',
+    signUp: {
+      eyebrow: 'A world of local favourites',
+      title: 'Your next favourite dish is waiting.',
+      lead: 'Create an account, and bring good taste closer.',
+      name: 'Full name',
+      namePlaceholder: 'Your first and last name',
+      nameError: 'Enter both your first and last name.',
+      passwordPlaceholder: 'Choose a secure password',
+      repeatPlaceholder: 'Repeat the password',
+      terms: 'I accept the terms of sale and have read the privacy policy.',
+      submit: 'Create account',
+      haveAccount: 'Already have an account?',
+      login: 'Log in'
+    }
+  }
+};
 
 export default function SignUp() {
   const [showPassword, setShowPassword] = useState(false);
@@ -16,13 +66,16 @@ export default function SignUp() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const all = useTexts(authTexts);
+  const texts = all.signUp;
+
   async function handleSubmit(event) {
     event.preventDefault();
     //navigate('/login');
     setError('');
     const parts = name.trim().split(/\s+/);
     if (parts.length < 2) {
-      setError('Indtast både for- og efternavn.');
+      setError(texts.nameError);
       return;
     }
     setLoading(true);
@@ -45,17 +98,17 @@ export default function SignUp() {
   return (
     <AuthLayout>
       <div>
-        <p className={ui.eyebrow}>En verden af lokale favoritter</p>
-        <h1 className={styles.title}>Din næste livret venter.</h1>
+        <p className={ui.eyebrow}>{texts.eyebrow}</p>
+        <h1 className={styles.title}>{texts.title}</h1>
       </div>
-      <p className={cx(ui.lead, styles.lead)}>Opret en konto, og få god smag tættere på.</p>
+      <p className={cx(ui.lead, styles.lead)}>{texts.lead}</p>
 
       <form onSubmit={handleSubmit} className={styles.fields}>
         <div className={ui.field}>
-          <label htmlFor="signup-name">Fulde navn</label>
+          <label htmlFor="signup-name">{texts.name}</label>
           <input
             id="signup-name"
-            placeholder="Dit for- og efternavn"
+            placeholder={texts.namePlaceholder}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -63,11 +116,11 @@ export default function SignUp() {
         </div>
 
         <div className={ui.field}>
-          <label htmlFor="signup-email">E-mail</label>
+          <label htmlFor="signup-email">{all.email}</label>
           <input
             id="signup-email"
             type="email"
-            placeholder="din@email.dk"
+            placeholder={all.emailPlaceholder}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -75,31 +128,31 @@ export default function SignUp() {
         </div>
 
         <div className={ui.field}>
-          <label htmlFor="signup-password">Adgangskode</label>
+          <label htmlFor="signup-password">{all.password}</label>
           <div className={styles.affix}>
             <input
               id="signup-password"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Vælg en sikker adgangskode"
+              placeholder={texts.passwordPlaceholder}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
             <button type="button" onClick={() => setShowPassword(!showPassword)}>
-              {showPassword ? 'Skjul' : 'Vis'}
+              {showPassword ? all.hide : all.show}
             </button>
           </div>
           <span className={ui.fieldHint}>
-            Brug 8-30 tegn med store og små bogstaver samt mindst ét specialtegn.
+            {all.passwordRules}
           </span>
         </div>
 
         <div className={ui.field}>
-          <label htmlFor="signup-repeat">Gentag adgangskode</label>
+          <label htmlFor="signup-repeat">{all.repeatPassword}</label>
           <input
             id="signup-repeat"
             type={showPassword ? 'text' : 'password'}
-            placeholder="Gentag adgangskoden"
+            placeholder={texts.repeatPlaceholder}
             value={repeatPassword}
             onChange={(e) => setRepeatPassword(e.target.value)}
             required
@@ -108,7 +161,7 @@ export default function SignUp() {
 
         <label className={ui.checkbox}>
           <input type="checkbox" />
-          Jeg accepterer handelsbetingelserne og har læst privatlivspolitikken.
+          {texts.terms}
         </label>
 
         {error && <p className={ui.fieldHint}>{error}</p>}
@@ -119,14 +172,14 @@ export default function SignUp() {
           className={cx(ui.btn, ui.btnPrimary, ui.btnBlock)}
           disabled={loading || Boolean(success)}
         >
-          Opret konto
+          {texts.submit}
         </button>
       </form>
 
       <p className={styles.switch}>
-        Har du allerede en konto?{' '}
+        {texts.haveAccount}{' '}
         <Link to="/login" className={ui.linkAccent}>
-          Log ind
+          {texts.login}
         </Link>
       </p>
     </AuthLayout>

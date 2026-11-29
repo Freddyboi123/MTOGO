@@ -2,6 +2,34 @@ import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
 import styles from '../RestaurantPanel.module.css';
 import VisibilityToggle from './VisibilityToggle';
+import useTexts from '../../../language/useTexts';
+
+const restaurantPanelTranslations = {
+  da: {
+    info: {
+      title: 'Restaurantoplysninger',
+      name: 'Navn',
+      cuisine: 'Køkken',
+      address: 'Adresse',
+      description: 'Beskrivelse',
+      edit: 'Rediger →',
+      cover: 'Skift coverfoto',
+      visible: 'Synlig for kunder'
+    }
+  },
+  en: {
+    info: {
+      title: 'Restaurant details',
+      name: 'Name',
+      cuisine: 'Cuisine',
+      address: 'Address',
+      description: 'Description',
+      edit: 'Edit →',
+      cover: 'Change cover photo',
+      visible: 'Visible to customers'
+    }
+  }
+};
 
 const restaurant = {
   name: 'Osteria Nørrebro',
@@ -49,18 +77,20 @@ const restaurant = {
 };
 
 export default function RestaurantInfo({ myRestaurant, onRestaurantChanged }) {
+  const texts = useTexts(restaurantPanelTranslations).info;
+
   return (
     <div className={styles.split}>
       <div className={cx(ui.block, styles.block)}>
-        <h2>Restaurantoplysninger</h2>
+        <h2>{texts.title}</h2>
         <div className={ui.stack}>
           <div className={ui.fieldRow}>
             <div className={ui.field}>
-              <label htmlFor="panel-name">Navn</label>
+              <label htmlFor="panel-name">{texts.name}</label>
               <input id="panel-name" defaultValue={myRestaurant.name} />
             </div>
             <div className={ui.field}>
-              <label htmlFor="panel-cuisine">Køkken</label>
+              <label htmlFor="panel-cuisine">{texts.cuisine}</label>
               <select id="panel-cuisine" defaultValue="Italiensk">
                 <option>Italiensk</option>
                 <option>Pizza</option>
@@ -69,16 +99,16 @@ export default function RestaurantInfo({ myRestaurant, onRestaurantChanged }) {
             </div>
           </div>
           <div className={ui.field}>
-            <label htmlFor="panel-address">Adresse</label>
+            <label htmlFor="panel-address">{texts.address}</label>
             <input
               id="panel-address"
               defaultValue={`${myRestaurant.street}, ${myRestaurant.postalCode} ${myRestaurant.city}`}
             />
           </div>
           <div>
-            <div className={styles.descriptionLabel}>Beskrivelse</div>
+            <div className={styles.descriptionLabel}>{texts.description}</div>
             <p className={styles.description}>
-              {myRestaurant.description} <span className={ui.linkAccent}>Rediger →</span>
+              {myRestaurant.description} <span className={ui.linkAccent}>{texts.edit}</span>
             </p>
           </div>
         </div>
@@ -88,7 +118,7 @@ export default function RestaurantInfo({ myRestaurant, onRestaurantChanged }) {
         <img className={styles.previewPhoto} src={restaurant.cover} alt="" />
         <div className={styles.previewBody}>
           <button className={cx(ui.btn, ui.btnOutline, ui.btnSmall, styles.changeCover)}>
-            Skift coverfoto
+            {texts.cover}
           </button>
           <h3 className={styles.previewName}>{myRestaurant.name}</h3>
           <p className={styles.previewKind}>Italiensk · Pizza · Pasta</p>

@@ -9,12 +9,65 @@ import ui from '../../../styles/shared.module.css';
 import styles from '../Profile.module.css';
 import ApplicationForm from './ApplicationForm';
 import ApplicationCard from './ApplicationCard';
+import useTexts from '../../../language/useTexts';
 
-const statusLabels = {
-  PENDING: 'Under behandling',
-  APPROVED: 'Godkendt',
-  REJECTED: 'Afvist',
-  MORE_INFORMATION_NEEDED: 'Mangler oplysninger'
+const profileTexts = {
+  da: {
+    applications: {
+      title: 'Mine ansøgninger',
+      hint: 'Ansøg om at blive restaurantpartner, og følg status her.',
+      add: '+ Ny restaurantansøgning',
+      restaurantType: 'Restaurant ansøgninger',
+      driverType: 'Driver ansøgninger',
+      statuses: {
+        PENDING: 'Under behandling',
+        APPROVED: 'Godkendt',
+        REJECTED: 'Afvist',
+        MORE_INFORMATION_NEEDED: 'Mangler oplysninger'
+      },
+      sent: 'Indsendt',
+      fix: 'Ret og send igen →',
+      formEdit: 'Ret ansøgning',
+      formNew: 'Ny restaurantansøgning',
+      name: 'Restaurantnavn *',
+      cuisine: 'Kategori *',
+      chooseCuisine: 'Vælg kategori',
+      cvr: 'CVR-nummer *',
+      address: 'Adresse *',
+      email: 'E-mail *',
+      phone: 'Telefonnummer *',
+      description: 'Beskrivelse af konceptet',
+      submit: 'Indsend ansøgning'
+    }
+  },
+  en: {
+    applications: {
+      title: 'My applications',
+      hint: 'Apply to become a restaurant partner, and follow the status here.',
+      add: '+ New restaurant application',
+      restaurantType: 'Restaurant applications',
+      driverType: 'Driver applications',
+      statuses: {
+        PENDING: 'In review',
+        APPROVED: 'Approved',
+        REJECTED: 'Rejected',
+        MORE_INFORMATION_NEEDED: 'Missing information'
+      },
+      sent: 'Sent',
+      fix: 'Fix and send again →',
+      formEdit: 'Edit application',
+      formNew: 'New restaurant application',
+      name: 'Restaurant name *',
+      cuisine: 'Category *',
+      chooseCuisine: 'Choose a category',
+      cvr: 'CVR number *',
+      address: 'Address *',
+      email: 'Email *',
+      phone: 'Phone number *',
+      description: 'Description of the concept',
+      submit: 'Send application'
+    }
+  }
 };
 
 const emptyForm = {
@@ -38,6 +91,7 @@ export default function RestaurantApplications() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const texts = useTexts(profileTexts).applications;
 
   async function loadApplications() {
     try {
@@ -96,7 +150,7 @@ export default function RestaurantApplications() {
     <>
       <div className={ui.block}>
         <p className={styles.sectionHint}>
-          Ansøg om at blive restaurantpartner, og følg status her.
+          {texts.hint}
         </p>
         <button
           className={cx(ui.btn, ui.btnDark, ui.btnBlock, styles.save)}
@@ -106,7 +160,7 @@ export default function RestaurantApplications() {
             setShowForm(!showForm);
           }}
         >
-          + Ny restaurantansøgning
+          {texts.add}
         </button>
         {error && <p className={ui.fieldHint}>{error}</p>}
         {info && <p className={ui.fieldHint}>{info}</p>}
@@ -127,7 +181,7 @@ export default function RestaurantApplications() {
         <ApplicationCard
           key={application.id}
           application={application}
-          statusLabels={statusLabels}
+          statusLabels={texts.statuses}
           onEdit={handleEdit}
         />
       ))}

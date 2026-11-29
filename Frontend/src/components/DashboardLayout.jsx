@@ -1,13 +1,28 @@
 import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { getUserName, logout } from '../utils/api';
+import useTexts from '../language/useTexts';
 import styles from './DashboardLayout.module.css';
+
+const dashboardTexts = {
+  da: {
+    logout: 'Log ud',
+    help: 'Hjælp & kontakt',
+    back: '← Tilbage til MTOGO'
+  },
+  en: {
+    logout: 'Log out',
+    help: 'Help & contact',
+    back: '← Back to MTOGO'
+  }
+};
 
 export default function DashboardLayout({ role, items, breadcrumb, user, helpLink = false, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const name = getUserName() ?? user;
+  const texts = useTexts(dashboardTexts);
 
   function handleLogout() {
     logout();
@@ -37,7 +52,7 @@ export default function DashboardLayout({ role, items, breadcrumb, user, helpLin
         </nav>
 
         <button className={styles.sideLogout} onClick={handleLogout}>
-          Log ud
+          {texts.logout}
         </button>
       </aside>
 
@@ -48,9 +63,9 @@ export default function DashboardLayout({ role, items, breadcrumb, user, helpLin
             <button className={styles.userButton} onClick={() => setMenuOpen(!menuOpen)}>{name} ▾</button>
             {menuOpen && (
               <div className={styles.userDropdown}>
-                {helpLink && <Link to="/help">Hjælp & kontakt</Link>}
-                <Link to="/">← Tilbage til MTOGO</Link>
-                <button onClick={handleLogout}>Log ud</button>
+                {helpLink && <Link to="/help">{texts.help}</Link>}
+                <Link to="/">{texts.back}</Link>
+                <button onClick={handleLogout}>{texts.logout}</button>
               </div>
             )}
           </div>

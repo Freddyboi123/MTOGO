@@ -3,16 +3,43 @@ import { Link } from 'react-router-dom';
 import { fetchRestaurants } from '../../../utils/api';
 import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
 import cx from '../../../utils/cx';
+import useTexts from '../../../language/useTexts';
 import ui from '../../../styles/shared.module.css';
 import restaurantImage from '../../../utils/restaurantImage';
 import styles from '../Landing.module.css';
 
 const SEARCH_DELAY_MS = 250;
 
+const landingTexts = {
+  da: {
+    favorites: {
+      title: 'Lokale favoritter',
+      lead: 'De steder, du vender tilbage til. Og dem, du ikke har opdaget endnu.',
+      seeAll: 'Se alle restauranter →',
+      loading: 'Henter restauranter…',
+      error: 'Restauranterne kunne ikke hentes.',
+      noMatch: 'Ingen restauranter matcher dit valg.',
+      empty: 'Der er ingen restauranter lige nu.'
+    }
+  },
+  en: {
+    favorites: {
+      title: 'Local favourites',
+      lead: 'The places you keep coming back to. And the ones you have not found yet.',
+      seeAll: 'See all restaurants →',
+      loading: 'Loading restaurants…',
+      error: 'The restaurants could not be loaded.',
+      noMatch: 'No restaurants match your choice.',
+      empty: 'There are no restaurants right now.'
+    }
+  }
+};
+
 export default function LocalFavorites({ cuisine = '', query = '' }) {
   const restaurantOverview = useFeatureFlag('restaurantOverview');
   const [restaurants, setRestaurants] = useState([]);
   const [status, setStatus] = useState('loading');
+  const texts = useTexts(landingTexts).favorites;
 
   useEffect(() => {
     let cancelled = false;
@@ -38,23 +65,23 @@ export default function LocalFavorites({ cuisine = '', query = '' }) {
     <section className={cx(ui.page, styles.section)}>
       <div className={styles.sectionHead}>
         <div>
-          <h2 className={cx(ui.display, styles.sectionTitle)}>Lokale favoritter</h2>
+          <h2 className={cx(ui.display, styles.sectionTitle)}>{texts.title}</h2>
           <p className={ui.lead}>
-            De steder, du vender tilbage til. Og dem, du ikke har opdaget endnu.
+            {texts.lead}
           </p>
         </div>
         {restaurantOverview && (
           <Link to={cuisine ? `/restauranter?cuisine=${cuisine}` : '/restauranter'} className={ui.linkAccent}>
-            Se alle restauranter →
+            {texts.seeAll}
           </Link>
         )}
       </div>
 
-      {status === 'loading' && <p className={ui.fieldHint}>Henter restauranter…</p>}
-      {status === 'error' && <p className={ui.fieldHint}>Restauranterne kunne ikke hentes.</p>}
+      {status === 'loading' && <p className={ui.fieldHint}>{texts.loading}</p>}
+      {status === 'error' && <p className={ui.fieldHint}>{texts.error}</p>}
       {status === 'ready' && restaurants.length === 0 && (
         <p className={ui.fieldHint}>
-          {filtered ? 'Ingen restauranter matcher dit valg.' : 'Der er ingen restauranter lige nu.'}
+          {filtered ? texts.noMatch : texts.empty}
         </p>
       )}
 

@@ -1,8 +1,54 @@
 import { useEffect, useState } from 'react';
 import { getProfile, saveSession, updateProfile } from '../../../utils/api';
 import cx from '../../../utils/cx';
+import useTexts from '../../../language/useTexts';
 import ui from '../../../styles/shared.module.css';
 import styles from '../Profile.module.css';
+
+const profileTexts = {
+  da: {
+    save: 'Gem ændringer',
+    noChanges: 'Der er ingen ændringer at gemme.',
+    personal: {
+      title: 'Personlige oplysninger',
+      hint: 'Hold dine kontaktoplysninger opdateret.',
+      firstName: 'Fornavn',
+      lastName: 'Efternavn',
+      email: 'E-mail',
+      pending: 'Afventer bekræftelse:',
+      phone: 'Telefonnummer (valgfrit)',
+      passwordTitle: 'Skift adgangskode',
+      passwordHint: 'Lad felterne stå tomme, hvis du ikke vil skifte adgangskode.',
+      currentPassword: 'Nuværende adgangskode',
+      newPassword: 'Ny adgangskode',
+      repeatPassword: 'Gentag ny adgangskode',
+      saved: 'Dine oplysninger er gemt.',
+      emailSentStart: 'Dine oplysninger er gemt. Vi har sendt en bekræftelsesmail til',
+      emailSentEnd: 'Din e-mail skifter, når du har bekræftet den nye adresse.'
+    }
+  },
+  en: {
+    save: 'Save changes',
+    noChanges: 'There are no changes to save.',
+    personal: {
+      title: 'Personal details',
+      hint: 'Keep your contact details up to date.',
+      firstName: 'First name',
+      lastName: 'Last name',
+      email: 'Email',
+      pending: 'Waiting for confirmation:',
+      phone: 'Phone number (optional)',
+      passwordTitle: 'Change password',
+      passwordHint: 'Leave the fields empty if you do not want to change your password.',
+      currentPassword: 'Current password',
+      newPassword: 'New password',
+      repeatPassword: 'Repeat new password',
+      saved: 'Your details are saved.',
+      emailSentStart: 'Your details are saved. We have sent a confirmation email to',
+      emailSentEnd: 'Your email changes when you have confirmed the new address.'
+    }
+  }
+};
 
 const emptyPasswords = { currentPassword: '', newPassword: '', repeatPassword: '' };
 
@@ -13,6 +59,8 @@ export default function PersonalInfo({ onSaved }) {
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const all = useTexts(profileTexts);
+  const texts = all.personal;
   const [pendingEmail, setPendingEmail] = useState(null);
 
   useEffect(() => {
@@ -62,7 +110,7 @@ export default function PersonalInfo({ onSaved }) {
     const body = changedFields();
 
     if (Object.keys(body).length === 0) {
-      setFeedback({ type: 'info', text: 'Der er ingen ændringer at gemme.' });
+      setFeedback({ type: 'info', text: all.noChanges });
       return;
     }
 
@@ -77,8 +125,8 @@ export default function PersonalInfo({ onSaved }) {
       setFeedback({
         type: 'success',
         text: res.data.pendingEmail
-          ? `Dine oplysninger er gemt. Vi har sendt en bekræftelsesmail til ${res.data.pendingEmail}. Din e-mail skifter, når du har bekræftet den nye adresse.`
-          : 'Dine oplysninger er gemt.'
+          ? `${texts.emailSentStart} ${res.data.pendingEmail}. ${texts.emailSentEnd}`
+          : texts.saved
       });
       onSaved?.();
     } catch (err) {
@@ -90,12 +138,12 @@ export default function PersonalInfo({ onSaved }) {
 
   return (
     <form className={ui.block} onSubmit={handleSubmit}>
-      <h2>Personlige oplysninger</h2>
-      <p className={styles.sectionHint}>Hold dine kontaktoplysninger opdateret.</p>
+      <h2>{texts.title}</h2>
+      <p className={styles.sectionHint}>{texts.hint}</p>
       <div className={ui.stack}>
         <div className={ui.fieldRow}>
           <div className={ui.field}>
-            <label htmlFor="profile-first">Fornavn</label>
+            <label htmlFor="profile-first">{texts.firstName}</label>
             <input
               id="profile-first"
               name="firstName"
@@ -105,7 +153,7 @@ export default function PersonalInfo({ onSaved }) {
             />
           </div>
           <div className={ui.field}>
-            <label htmlFor="profile-last">Efternavn</label>
+            <label htmlFor="profile-last">{texts.lastName}</label>
             <input
               id="profile-last"
               name="lastName"
@@ -117,7 +165,7 @@ export default function PersonalInfo({ onSaved }) {
         </div>
         <div className={ui.fieldRow}>
           <div className={ui.field}>
-            <label htmlFor="profile-email">E-mail</label>
+            <label htmlFor="profile-email">{texts.email}</label>
             <input
               id="profile-email"
               name="email"
@@ -127,11 +175,11 @@ export default function PersonalInfo({ onSaved }) {
               disabled={loading}
             />
             {pendingEmail && (
-              <span className={ui.fieldHint}>Afventer bekræftelse: {pendingEmail}</span>
+              <span className={ui.fieldHint}>{texts.pending} {pendingEmail}</span>
             )}
           </div>
           <div className={ui.field}>
-            <label htmlFor="profile-phone">Telefonnummer (valgfrit)</label>
+            <label htmlFor="profile-phone">{texts.phone}</label>
             <input
               id="profile-phone"
               name="phoneNumber"
@@ -142,12 +190,12 @@ export default function PersonalInfo({ onSaved }) {
           </div>
         </div>
 
-        <h3>Skift adgangskode</h3>
+        <h3>{texts.passwordTitle}</h3>
         <p className={styles.sectionHint}>
-          Lad felterne stå tomme, hvis du ikke vil skifte adgangskode.
+          {texts.passwordHint}
         </p>
         <div className={ui.field}>
-          <label htmlFor="profile-current-password">Nuværende adgangskode</label>
+          <label htmlFor="profile-current-password">{texts.currentPassword}</label>
           <input
             id="profile-current-password"
             name="currentPassword"
@@ -159,7 +207,7 @@ export default function PersonalInfo({ onSaved }) {
         </div>
         <div className={ui.fieldRow}>
           <div className={ui.field}>
-            <label htmlFor="profile-new-password">Ny adgangskode</label>
+            <label htmlFor="profile-new-password">{texts.newPassword}</label>
             <input
               id="profile-new-password"
               name="newPassword"
@@ -170,7 +218,7 @@ export default function PersonalInfo({ onSaved }) {
             />
           </div>
           <div className={ui.field}>
-            <label htmlFor="profile-repeat-password">Gentag ny adgangskode</label>
+            <label htmlFor="profile-repeat-password">{texts.repeatPassword}</label>
             <input
               id="profile-repeat-password"
               name="repeatPassword"
@@ -194,7 +242,7 @@ export default function PersonalInfo({ onSaved }) {
         className={cx(ui.btn, ui.btnDark, ui.btnBlock, styles.save)}
         disabled={loading || saving}
       >
-        Gem ændringer
+        {all.save}
       </button>
     </form>
   );
