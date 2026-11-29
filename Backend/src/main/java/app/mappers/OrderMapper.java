@@ -12,6 +12,7 @@ public class OrderMapper implements IMapper<Order, OrderDTO> {
 
     private final OrderLineMapper lineMapper = new OrderLineMapper();
     private final UserMapper userMapper = new UserMapper();
+    private final FeedbackMapper feedbackMapper = new FeedbackMapper();
 
     // ________________________________________________________
 
@@ -45,6 +46,7 @@ public class OrderMapper implements IMapper<Order, OrderDTO> {
             .createdAt(entity.getCreatedAt())
             .expectedDeliveryAt(expectedDeliveryAt(entity.getDelivery()))
             .lines(entity.getLines().stream().map(lineMapper::toDTO).toList())
+            .feedback(entity.getFeedback() == null ? null : feedbackMapper.toDTO(entity.getFeedback()))
             .build();
     }
 
