@@ -5,42 +5,83 @@ import styles from '../AdminPanel.module.css';
 import { getAdminOrders } from '../../../utils/api';
 import PageHead from './PageHead';
 import StatusTag from './StatusTag';
+import useTexts from '../../../language/useTexts';
 
-const filters = [
-  { value: '', label: 'Alle' },
-  { value: 'COMPLETED', label: 'Afsluttet' },
-  { value: 'CANCELLED', label: 'Annulleret' },
-  { value: 'PROCESSING', label: 'Under behandling' },
-  { value: 'REFUNDED', label: 'Refunderet' },
-  { value: 'REQUEST', label: 'Anmodning' }
-];
+const ordersTexts = {
+  da: {
+    filters: {
+      '': 'Alle',
+      COMPLETED: 'Afsluttet',
+      CANCELLED: 'Annulleret',
+      PROCESSING: 'Under behandling',
+      REFUNDED: 'Refunderet',
+      REQUEST: 'Anmodning'
+    },
+    columns: {
+      id: 'Ordre',
+      restaurantName: 'Restaurant',
+      customer: 'Kunde',
+      address: 'Leveringsadresse',
+      total: 'Total',
+      createdAt: 'Oprettet',
+      adminStatus: 'Status'
+    },
+    title: 'Ordrer',
+    subtitle: 'Alle ordrer på tværs af restauranter. Sortér efter status.',
+    count: 'ordrer',
+    loading: 'Henter ordrer…',
+    empty: 'Ingen ordrer med den status.'
+  },
+  en: {
+    filters: {
+      '': 'All',
+      COMPLETED: 'Completed',
+      CANCELLED: 'Cancelled',
+      PROCESSING: 'Processing',
+      REFUNDED: 'Refunded',
+      REQUEST: 'Request'
+    },
+    columns: {
+      id: 'Order',
+      restaurantName: 'Restaurant',
+      customer: 'Customer',
+      address: 'Delivery address',
+      total: 'Total',
+      createdAt: 'Created',
+      adminStatus: 'Status'
+    },
+    title: 'Orders',
+    subtitle: 'All orders across restaurants. Sort by status.',
+    count: 'orders',
+    loading: 'Loading orders…',
+    empty: 'No orders with that status.'
+  }
+};
+
+const filters = ['', 'COMPLETED', 'CANCELLED', 'PROCESSING', 'REFUNDED', 'REQUEST'];
 
 const money = new Intl.NumberFormat('da-DK', { style: 'currency', currency: 'DKK' });
 
 const columns = [
   {
     key: 'id',
-    label: 'Ordre',
     render: (row) => <strong>#{row.id.slice(0, 8).toUpperCase()}</strong>
   },
-  { key: 'restaurantName', label: 'Restaurant' },
+  { key: 'restaurantName' },
   {
     key: 'customer',
-    label: 'Kunde',
     render: (row) => `${row.customer?.name ?? ''} ${row.customer?.lastName ?? ''}`.trim()
   },
   {
     key: 'address',
-    label: 'Leveringsadresse',
     render: (row) => [row.street, [row.postalCode, row.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
   },
-  { key: 'total', label: 'Total', render: (row) => (row.total == null ? '–' : money.format(row.total)) },
+  { key: 'total', render: (row) => (row.total == null ? '–' : money.format(row.total)) },
   {
     key: 'createdAt',
-    label: 'Oprettet',
     render: (row) => new Date(row.createdAt).toLocaleString('da-DK', { dateStyle: 'short', timeStyle: 'short' })
   },
-  { key: 'adminStatus', label: 'Status', render: (row) => <StatusTag status={row.adminStatus} /> }
+  { key: 'adminStatus', render: (row) => <StatusTag status={row.adminStatus} /> }
 ];
 
 export default function Orders() {
@@ -48,6 +89,8 @@ export default function Orders() {
   const [filter, setFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const texts = useTexts(ordersTexts);
+  const labelledColumns = columns.map((column) => ({ ...column, label: texts.columns[column.key] }));
 
   useEffect(() => {
     let current = true;
@@ -67,32 +110,32 @@ export default function Orders() {
 
   return (
     <>
-      <PageHead title="Ordrer" subtitle="Alle ordrer på tværs af restauranter. Sortér efter status." />
+      <PageHead title={texts.title} subtitle={texts.subtitle} />
       {error && <p className={styles.errorText}>{error}</p>}
 
       <Panel
         controls={
           <div className={styles.chips}>
-            {filters.map((item) => (
+            {filters.map((value) => (
               <button
-                key={item.value}
+                key={value}
                 type="button"
-                className={filter === item.value ? styles.chipActive : styles.chip}
-                onClick={() => setFilter(item.value)}
+                className={filter === value ? styles.chipActive : styles.chip}
+                onClick={() => setFilter(value)}
               >
-                {item.label}
+                {texts.filters[value]}
               </button>
             ))}
           </div>
         }
-        right={`${orders.length} ordrer`}
+        right={`${orders.length} ${texts.count}`}
       >
         {loading ? (
-          <p className={styles.emptyText}>Henter ordrer…</p>
+          <p className={styles.emptyText}>{texts.loading}</p>
         ) : orders.length === 0 ? (
-          <p className={styles.emptyText}>Ingen ordrer med den status.</p>
+          <p className={styles.emptyText}>{texts.empty}</p>
         ) : (
-          <DataTable columns={columns} rows={orders} rowKey="id" />
+          <DataTable columns={labelledColumns} rows={orders} rowKey="id" />
         )}
       </Panel>
     </>

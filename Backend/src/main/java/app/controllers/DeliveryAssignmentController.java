@@ -13,6 +13,8 @@ import app.utils.ErrorHandler;
 import io.javalin.apibuilder.EndpointGroup;
 import io.javalin.http.Context;
 
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.UUID;
 
@@ -43,6 +45,7 @@ public class DeliveryAssignmentController {
         DeliveryAssignmentController controller = new DeliveryAssignmentController(service, featureFlags);
         return () -> {
             get("/deliveries/mine", ctx -> ctx.json(Map.of("data", controller.service.mine(userId(ctx)))), Role.DELIVERY_AGENT);
+            get("/deliveries/bonuses", controller::bonuses, Role.DELIVERY_AGENT);
             post("/deliveries/{orderId}/accept", ctx -> {
                 UUID orderId;
                 try {
@@ -57,6 +60,29 @@ public class DeliveryAssignmentController {
             post("/deliveries/{orderId}/deliver", controller::deliver, Role.DELIVERY_AGENT);
             put("/deliveries/{orderId}/estimate", controller::setEstimate, Role.DELIVERY_AGENT);
         };
+    }
+
+    // ________________________________________________________
+
+    private void bonuses(Context ctx) {
+        if (!featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) {
+            throw new ApiException(404, Notifications.DELIVERY_FEATURE_DISABLED.getDisplayName());
+        }
+        YearMonth month = month(ctx.queryParam("month"));
+        ctx.status(200).json(Map.of("data", service.bonuses(userId(ctx), month)));
+    }
+
+    // ________________________________________________________
+
+    private static YearMonth month(String value) {
+        if (value == null || value.isBlank()) {
+            return YearMonth.now();
+        }
+        try {
+            return YearMonth.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new ApiException(400, Notifications.BONUS_MONTH_INVALID.getDisplayName());
+        }
     }
 
     // ________________________________________________________

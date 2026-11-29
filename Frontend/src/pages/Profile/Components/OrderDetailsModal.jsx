@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import ui from '../../../styles/shared.module.css';
 import styles from '../Profile.module.css';
 import useTexts from '../../../language/useTexts';
+import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
+import OrderRating from './OrderRating';
 
 const profileTexts = {
   da: {
@@ -26,8 +28,9 @@ const profileTexts = {
   }
 };
 
-export default function OrderDetailsModal({ order, formatPrice, statusText, onClose }) {
+export default function OrderDetailsModal({ order, formatPrice, statusText, onClose, onRated }) {
   const texts = useTexts(profileTexts).order;
+  const ratings = useFeatureFlag('ratings');
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -96,6 +99,8 @@ export default function OrderDetailsModal({ order, formatPrice, statusText, onCl
           <span>{texts.total}</span>
           <span>{formatPrice(order.total)}</span>
         </div>
+
+        {ratings && order.status === 'DELIVERED' && <OrderRating order={order} onRated={onRated} />}
       </div>
     </div>
   );

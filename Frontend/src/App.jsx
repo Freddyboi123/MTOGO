@@ -14,6 +14,7 @@ import FAQ from './pages/FAQ/FAQ';
 import RestaurantPanel from './pages/RestaurantPanel/RestaurantPanel';
 import CourierPanel from './pages/CourierPanel/CourierPanel';
 import AdminPanel from './pages/AdminPanel/AdminPanel';
+import ManagementDashboard from './pages/ManagementDashboard/ManagementDashboard';
 
 function ApplicationRedirect({ type }) {
   return isLoggedIn() ? (
@@ -27,6 +28,8 @@ export default function App() {
   const restaurantOverview = useFeatureFlag('restaurantOverview');
   const deliveryOverview = useFeatureFlag('deliveryOverview');
   const ordering = useFeatureFlag('ordering');
+  const driverApplication = useFeatureFlag('driverApplication');
+  const managementDashboard = useFeatureFlag('managementDashboard');
 
   return (
     <Routes>
@@ -43,13 +46,14 @@ export default function App() {
         path="/ansoeg/restaurant"
         element={<ApplicationRedirect type="restaurant" />}
       />
-      <Route path="/ansoeg/chauffoer" element={<ApplicationRedirect type="driver" />} />
+      {driverApplication && <Route path="/ansoeg/chauffoer" element={<ApplicationRedirect type="driver" />} />}
       <Route path="/min-profil" element={<Profile />} />
       <Route path="/help" element={<FAQ />} />
       <Route path="/restaurantpanel"element={<Navigate to="/min-profil" state={{ section: 'Mine restauranter' }} replace />}/>
       <Route path="/restaurantpanel/:id/*" element={<RestaurantPanel />} />
       {deliveryOverview && <Route path="/chauffoerpanel/*" element={<CourierPanel />} />}
       <Route path="/admin/*" element={<AdminPanel />} />
+      {managementDashboard && <Route path="/ledelse" element={<ManagementDashboard />} />}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

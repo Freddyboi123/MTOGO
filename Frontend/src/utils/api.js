@@ -76,12 +76,19 @@ export const getMyRestaurants = () => api('/my-restaurants');
 export const getMyRestaurant = (id) => api(`/my-restaurants/${id}`);
 export const setRestaurantVisibility = (id, active) =>
   api(`/my-restaurants/${id}/visibility`, { method: 'PUT', body: { active } });
+export const updateMyRestaurant = (id, body) =>
+  api(`/my-restaurants/${id}`, { method: 'PUT', body });
+export const addMenuCategory = (restaurantId, body) =>
+  api(`/restaurant/${restaurantId}/categories`, { method: 'POST', body });
 export const getAvailableDeliveries = () => api('/deliveries/available');
 export const placeOrder = (body) => api('/orders', { method: 'POST', body });
 export const getRestaurantOrders = (restaurantId) => api(`/my-restaurants/${restaurantId}/orders`);
 export const getMyOrders = () => api('/orders/mine');
 export const updateOrderStatus = (orderId, status) =>
   api(`/orders/${orderId}/status`, { method: 'PUT', body: { status } });
+// US-19: the customer rates the food, the overall experience and the delivery agent once.
+export const rateOrder = (orderId, body) =>
+  api(`/orders/${encodeURIComponent(orderId)}/feedback`, { method: 'POST', body });
 export const addMenuItem = (categoryId, body) =>
   api(`/category/${categoryId}/items`, { method: 'POST', body });
 export const updateMenuItem = (itemId, body) =>
@@ -107,6 +114,8 @@ export const resubmitDriverApplication = (id, body) =>
 
 
 export const getAdminOverview = () => api('/admin/overview');
+
+export const getManagementDashboard = () => api('/management/dashboard');
 
 export const getAdminRestaurants = () => api('/admin/restaurants');
 export const updateAdminRestaurant = (id, body) =>
@@ -183,6 +192,9 @@ export function saveSession({ token, data }) {
 
 // US-10: authenticated delivery assignment.
 export const getMyDeliveries = () => api('/deliveries/mine');
+// US-13: the delivery agent's bonuses for a month written as YYYY-MM.
+export const getMyBonuses = (month) =>
+  api(`/deliveries/bonuses${month ? `?month=${encodeURIComponent(month)}` : ''}`);
 export const acceptDelivery = (orderId) =>
   api(`/deliveries/${encodeURIComponent(orderId)}/accept`, { method: 'POST' });
 

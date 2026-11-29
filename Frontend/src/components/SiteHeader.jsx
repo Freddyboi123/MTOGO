@@ -16,6 +16,7 @@ const headerTexts = {
     basket: 'Kurv',
     profile: 'Profil',
     admin: 'Admin',
+    management: 'Ledelse',
     login: 'Log ind',
     signUp: 'Opret konto',
     switchLanguage: 'EN',
@@ -28,6 +29,7 @@ const headerTexts = {
     basket: 'Basket',
     profile: 'Profile',
     admin: 'Admin',
+    management: 'Management',
     login: 'Log in',
     signUp: 'Sign up',
     switchLanguage: 'DA',
@@ -39,11 +41,13 @@ export default function SiteHeader() {
   const restaurantOverview = useFeatureFlag('restaurantOverview');
   const ordering = useFeatureFlag('ordering');
   const languageChoice = useFeatureFlag('languageChoice');
+  const managementDashboard = useFeatureFlag('managementDashboard');
   const { language, setLanguage } = useLanguage();
   const texts = useTexts(headerTexts);
   const { count } = useBasket();
   const loggedIn = isLoggedIn();
   const isAdmin = loggedIn && (getUser().roles ?? []).includes('ADMIN');
+  const isManagement = loggedIn && managementDashboard && (getUser().roles ?? []).includes('OWNER');
 
   return (
     <header className={styles.header}>
@@ -66,6 +70,11 @@ export default function SiteHeader() {
               {isAdmin && (
                 <Link to="/admin" className={cx(ui.btn, ui.btnOutline)}>
                   {texts.admin}
+                </Link>
+              )}
+              {isManagement && (
+                <Link to="/ledelse" className={cx(ui.btn, ui.btnOutline)}>
+                  {texts.management}
                 </Link>
               )}
               <Link to="/min-profil" className={cx(ui.btn, ui.btnPrimary)}>

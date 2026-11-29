@@ -4,18 +4,39 @@ import styles from '../AdminPanel.module.css';
 import ApplicationList from './ApplicationList';
 import ApplicationDetail from './ApplicationDetail';
 import DecisionFeedback from './DecisionFeedback';
+import useTexts from '../../../language/useTexts';
 
-const statusLabels = {
-  PENDING: 'Ny',
-  APPROVED: 'Godkendt',
-  REJECTED: 'Afvist',
-  MORE_INFORMATION_NEEDED: 'Mangler oplysninger'
-};
-
-const decisionTexts = {
-  APPROVED: 'er godkendt og oprettet som restaurant',
-  REJECTED: 'er afvist',
-  MORE_INFORMATION_NEEDED: 'er sendt tilbage til ansøgeren for flere oplysninger'
+const restaurantApplicationsTexts = {
+  da: {
+    statuses: {
+      PENDING: 'Ny',
+      APPROVED: 'Godkendt',
+      REJECTED: 'Afvist',
+      MORE_INFORMATION_NEEDED: 'Mangler oplysninger'
+    },
+    decisions: {
+      APPROVED: 'er godkendt og oprettet som restaurant',
+      REJECTED: 'er afvist',
+      MORE_INFORMATION_NEEDED: 'er sendt tilbage til ansøgeren for flere oplysninger'
+    },
+    mailSent: 'Ansøgeren er blevet notificeret på mail.',
+    mailFailed: 'Status er gemt, men mailen til ansøgeren kunne ikke sendes.'
+  },
+  en: {
+    statuses: {
+      PENDING: 'New',
+      APPROVED: 'Approved',
+      REJECTED: 'Rejected',
+      MORE_INFORMATION_NEEDED: 'Missing information'
+    },
+    decisions: {
+      APPROVED: 'is approved and created as a restaurant',
+      REJECTED: 'is rejected',
+      MORE_INFORMATION_NEEDED: 'is sent back to the applicant for more information'
+    },
+    mailSent: 'The applicant has been notified by email.',
+    mailFailed: 'The status is saved, but the email to the applicant could not be sent.'
+  }
 };
 
 const statusTagClasses = {
@@ -31,6 +52,7 @@ export default function RestaurantApplications({ onDecided }) {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const texts = useTexts(restaurantApplicationsTexts);
 
   useEffect(() => {
     getRestaurantApplications()
@@ -71,10 +93,10 @@ export default function RestaurantApplications({ onDecided }) {
       setFeedback({
         id: Date.now(),
         status,
-        title: `${decided.restaurantName} ${decisionTexts[status]}`,
+        title: `${decided.restaurantName} ${texts.decisions[status]}`,
         mail: decided.mailSent
-          ? 'Ansøgeren er blevet notificeret på mail.'
-          : 'Status er gemt, men mailen til ansøgeren kunne ikke sendes.'
+          ? texts.mailSent
+          : texts.mailFailed
       });
 
       onDecided();
@@ -98,7 +120,7 @@ export default function RestaurantApplications({ onDecided }) {
           <ApplicationList
             applications={applications}
             selectedId={selected?.id}
-            statusLabels={statusLabels}
+            statusLabels={texts.statuses}
             statusTagClasses={statusTagClasses}
             onSelect={setSelectedId}
           />
@@ -108,7 +130,7 @@ export default function RestaurantApplications({ onDecided }) {
           <ApplicationDetail
             key={selected.id}
             application={selected}
-            statusLabels={statusLabels}
+            statusLabels={texts.statuses}
             statusTagClasses={statusTagClasses}
             submitting={submitting}
             onDecide={handleDecide}

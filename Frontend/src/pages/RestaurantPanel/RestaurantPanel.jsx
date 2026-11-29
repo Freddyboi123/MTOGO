@@ -147,7 +147,7 @@ export default function RestaurantPanel() {
       </div>
 
       <div id="menu" className={styles.split}>
-        <MenuPanel categories={myRestaurant.categories ?? []} onMenuChanged={loadRestaurant} />
+        <MenuPanel restaurantId={id} categories={myRestaurant.categories ?? []} onMenuChanged={loadRestaurant} />
         <OpeningHours />
       </div>
 

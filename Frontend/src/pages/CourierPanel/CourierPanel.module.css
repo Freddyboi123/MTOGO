@@ -89,3 +89,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+.bonusList {
+  margin-top: 28px;
+}

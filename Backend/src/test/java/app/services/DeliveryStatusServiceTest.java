@@ -2,6 +2,9 @@ package app.services;
 
 import app.configs.TestHibernateConfig;
 import app.dtos.DeliveryAssignmentDTO;
+import app.dtos.DeliveryBonusDTO;
+import app.dtos.DeliveryBonusOverviewDTO;
+import app.enums.BonusReason;
 import app.mappers.OrderMapper;
 import app.entities.*;
 import app.enums.DeliveryStatus;
@@ -20,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -273,6 +277,43 @@ class DeliveryStatusServiceTest {
         em.find(Order.class, orderId).setStatus(status);
         em.getTransaction().commit();
         em.clear();
+    }
+
+    private void completeWithBonus() {
+        setOrderTotals("1000", "46.00");
+        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"));
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        service.deliver(orderId, ownerId);
+    }
+
+    @Test
+    void theBonusOverviewShowsEachBonusOfTheMonthWithItsDetailsAndTheTotal() {
+        completeWithBonus();
+
+        DeliveryBonusOverviewDTO overview = service.bonuses(ownerId, YearMonth.now());
+
+        assertEquals(YearMonth.now().toString(), overview.getMonth());
+        assertEquals(new BigDecimal("10.00"), overview.getTotal());
+        assertEquals(1, overview.getBonuses().size());
+        DeliveryBonusDTO bonus = overview.getBonuses().get(0);
+        assertEquals(orderId, bonus.getOrderId());
+        assertEquals(orderId.toString().substring(0, 8).toUpperCase(), bonus.getOrderNumber());
+        assertNotNull(bonus.getDeliveredAt());
+        assertEquals(new BigDecimal("10.00"), bonus.getAmount());
+        assertEquals(BonusReason.ORDER_SHARE, bonus.getReason());
+    }
+
+    @Test
+    void theBonusOverviewLeavesOutOtherMonthsOtherAgentsAndUnfinishedDeliveries() {
+        assertTrue(service.bonuses(ownerId, YearMonth.now()).getBonuses().isEmpty());
+
+        completeWithBonus();
+
+        DeliveryBonusOverviewDTO lastMonth = service.bonuses(ownerId, YearMonth.now().minusMonths(1));
+        assertTrue(lastMonth.getBonuses().isEmpty());
+        assertEquals(new BigDecimal("0.00"), lastMonth.getTotal());
+        assertTrue(service.bonuses(otherId, YearMonth.now()).getBonuses().isEmpty());
     }
 
     @Test
@@ -594,6 +635,89 @@ class DeliveryStatusServiceTest {
         setOrderStatus(OrderStatus.OUT_FOR_DELIVERY);
         service.deliver(orderId, ownerId);
         rejected(409, Notifications.DELIVERY_STATUS_INVALID, () -> service.setEstimate(orderId, ownerId, 10, 25));
+    }
+
+    private int estimate(CyclicBarrier start) throws Exception {
+        try (EntityManager worker = emf.createEntityManager()) {
+            start.await(10, TimeUnit.SECONDS);
+            try {
+                new DeliveryAssignmentService(worker).setEstimate(orderId, ownerId, 10, 25);
+                return 200;
+            } catch (ApiException error) {
+                assertEquals(Notifications.DELIVERY_STATUS_INVALID.getDisplayName(), error.getMessage());
+                assertFalse(worker.getTransaction().isActive());
+                return error.getStatus();
+            }
+        }
+    }
+
+    private int estimateWhileOrderIsLocked(OrderStatus statusSetByHolder) throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CyclicBarrier start = new CyclicBarrier(2);
+        try (EntityManager holder = emf.createEntityManager()) {
+            holder.getTransaction().begin();
+            try {
+                Order locked = holder.find(Order.class, orderId, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+                Future<Integer> pending = executor.submit(() -> estimate(start));
+                start.await(10, TimeUnit.SECONDS);
+                assertThrows(TimeoutException.class, () -> pending.get(250, TimeUnit.MILLISECONDS),
+                        "The estimate must wait for the order lock held by the status step");
+                locked.setStatus(statusSetByHolder);
+                holder.getTransaction().commit();
+                return pending.get(30, TimeUnit.SECONDS);
+            } finally {
+                if (holder.getTransaction().isActive()) holder.getTransaction().rollback();
+            }
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void estimateWaitsForTheOrderLockAndRechecksTheStatusAfterRelease() throws Exception {
+        assertEquals(409, estimateWhileOrderIsLocked(OrderStatus.CANCELLED));
+        Delivery saved = persistedDelivery();
+        assertNull(saved.getMinutesToPickup());
+        assertNull(saved.getMinutesToDeliver());
+        assertNull(saved.getEstimatedAt());
+    }
+
+    @Test
+    void estimateIsSavedOnceTheOrderLockIsReleased() throws Exception {
+        assertEquals(200, estimateWhileOrderIsLocked(OrderStatus.READY_FOR_PICKUP));
+        Delivery saved = persistedDelivery();
+        assertEquals(10, saved.getMinutesToPickup());
+        assertEquals(25, saved.getMinutesToDeliver());
+        assertNotNull(saved.getEstimatedAt());
+    }
+
+    @RepeatedTest(3)
+    void anEstimateRacingTheCompletionIsEitherSavedBeforeItOrRejected() throws Exception {
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        int estimateResult;
+        try {
+            Future<Integer> completion = executor.submit(() -> complete(start));
+            Future<Integer> estimate = executor.submit(() -> estimate(start));
+            assertEquals(200, completion.get(30, TimeUnit.SECONDS).intValue());
+            estimateResult = estimate.get(30, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+        Delivery saved = persistedDelivery();
+        assertEquals(DeliveryStatus.DELIVERED, saved.getStatus());
+        if (estimateResult == 200) {
+            assertEquals(10, saved.getMinutesToPickup());
+            assertFalse(saved.getEstimatedAt().isAfter(saved.getDeliveredAt()),
+                    "A saved estimate must have been written before the delivery was completed");
+        } else {
+            assertEquals(409, estimateResult);
+            assertNull(saved.getEstimatedAt());
+        }
     }
 
     @Test

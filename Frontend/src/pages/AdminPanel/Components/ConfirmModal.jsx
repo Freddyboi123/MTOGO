@@ -3,6 +3,24 @@ import Modal from '../../../components/Modal';
 import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
 import styles from '../AdminPanel.module.css';
+import useTexts from '../../../language/useTexts';
+
+const modalTexts = {
+  da: {
+    cancel: 'Annuller',
+    saving: 'Gemmer…',
+    save: 'Gem ændringer',
+    working: 'Arbejder…',
+    reasonMissing: 'Skriv en begrundelse, før du fortsætter.'
+  },
+  en: {
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    save: 'Save changes',
+    working: 'Working…',
+    reasonMissing: 'Write a reason before you continue.'
+  }
+};
 
 export default function ConfirmModal({
   title,
@@ -18,10 +36,11 @@ export default function ConfirmModal({
   const [reason, setReason] = useState('');
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
+  const texts = useTexts(modalTexts);
 
   async function confirm() {
     if (reasonLabel && reasonRequired && !reason.trim()) {
-      setError('Skriv en begrundelse, før du fortsætter.');
+      setError(texts.reasonMissing);
       return;
     }
     setWorking(true);
@@ -43,7 +62,7 @@ export default function ConfirmModal({
       footer={
         <>
           <button type="button" className={cx(ui.btn, ui.btnOutline, ui.btnSmall)} onClick={onClose}>
-            Annuller
+            {texts.cancel}
           </button>
           <button
             type="button"
@@ -51,7 +70,7 @@ export default function ConfirmModal({
             disabled={working}
             onClick={confirm}
           >
-            {working ? 'Arbejder…' : confirmLabel}
+            {working ? texts.working : confirmLabel}
           </button>
         </>
       }

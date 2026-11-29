@@ -7,11 +7,41 @@ import { regionLabels, vehicleLabels } from '../../DriverApplication/DriverAppli
 import StatusTag from './StatusTag';
 import CourierApplicationDetail from './CourierApplicationDetail';
 import DecisionFeedback from './DecisionFeedback';
+import useTexts from '../../../language/useTexts';
 
-const decisionTexts = {
-  APPROVED: 'er godkendt og oprettet som chauffør',
-  REJECTED: 'er afvist',
-  MORE_INFORMATION_NEEDED: 'er sendt tilbage til ansøgeren for flere oplysninger'
+const courierApplicationsTexts = {
+  da: {
+    decisions: {
+      APPROVED: 'er godkendt og oprettet som chauffør',
+      REJECTED: 'er afvist',
+      MORE_INFORMATION_NEEDED: 'er sendt tilbage til ansøgeren for flere oplysninger'
+    },
+    mailSent: 'Ansøgeren er blevet notificeret på mail.',
+    mailFailed: 'Status er gemt, men mailen til ansøgeren kunne ikke sendes.',
+    title: 'Chaufføransøgninger',
+    name: 'Navn / ansøger',
+    received: 'Modtaget',
+    status: 'Status',
+    empty: 'Der er ingen chaufføransøgninger endnu',
+    showing: 'Viser',
+    showingEnd: 'ansøgninger  ·  Nyeste først'
+  },
+  en: {
+    decisions: {
+      APPROVED: 'is approved and created as a courier',
+      REJECTED: 'is rejected',
+      MORE_INFORMATION_NEEDED: 'is sent back to the applicant for more information'
+    },
+    mailSent: 'The applicant has been notified by email.',
+    mailFailed: 'The status is saved, but the email to the applicant could not be sent.',
+    title: 'Courier applications',
+    name: 'Name / applicant',
+    received: 'Received',
+    status: 'Status',
+    empty: 'There are no courier applications yet',
+    showing: 'Showing',
+    showingEnd: 'applications  ·  Newest first'
+  }
 };
 
 export default function CourierApplications({ onDecided }) {
@@ -20,6 +50,9 @@ export default function CourierApplications({ onDecided }) {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const texts = useTexts(courierApplicationsTexts);
+  const vehicles = useTexts(vehicleLabels);
+  const regions = useTexts(regionLabels);
 
   useEffect(() => {
     getDriverApplications()
@@ -59,10 +92,10 @@ export default function CourierApplications({ onDecided }) {
       setFeedback({
         id: Date.now(),
         status,
-        title: `${decided.firstname} ${decided.lastname} ${decisionTexts[status]}`,
+        title: `${decided.firstname} ${decided.lastname} ${texts.decisions[status]}`,
         mail: decided.mailSent
-          ? 'Ansøgeren er blevet notificeret på mail.'
-          : 'Status er gemt, men mailen til ansøgeren kunne ikke sendes.'
+          ? texts.mailSent
+          : texts.mailFailed
       });
 
       onDecided();
@@ -86,11 +119,11 @@ export default function CourierApplications({ onDecided }) {
 
       <div className={styles.split}>
         <div className={styles.listPanel}>
-          <h2 className={styles.listTitle}>Chaufføransøgninger</h2>
+          <h2 className={styles.listTitle}>{texts.title}</h2>
           <div className={styles.listHead}>
-            <span>Navn / ansøger</span>
-            <span>Modtaget</span>
-            <span>Status</span>
+            <span>{texts.name}</span>
+            <span>{texts.received}</span>
+            <span>{texts.status}</span>
           </div>
           {applications.map((application) => (
             <div
@@ -101,7 +134,7 @@ export default function CourierApplications({ onDecided }) {
               <div>
                 <strong>{fullName(application)}</strong>
                 <span>
-                  {[vehicleLabels[application.vehicle], regionLabels[application.region]]
+                  {[vehicles[application.vehicle], regions[application.region]]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
@@ -112,8 +145,8 @@ export default function CourierApplications({ onDecided }) {
           ))}
           <p className={cx(ui.fieldHint, styles.listFoot)}>
             {applications.length === 0
-              ? 'Der er ingen chaufføransøgninger endnu'
-              : `Viser ${applications.length} ansøgninger  ·  Nyeste først`}
+              ? texts.empty
+              : `${texts.showing} ${applications.length} ${texts.showingEnd}`}
           </p>
         </div>
 

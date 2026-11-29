@@ -2,26 +2,30 @@ package app.services;
 
 import app.daos.DeliveryStatusDAO;
 import app.dtos.DeliveryAssignmentDTO;
+import app.dtos.DeliveryBonusDTO;
+import app.dtos.DeliveryBonusOverviewDTO;
 import app.entities.*;
 import app.enums.DeliveryStatus;
 import app.enums.FeatureFlag;
 import app.enums.Notifications;
 import app.enums.OrderStatus;
 import app.exceptions.ApiException;
-import app.utils.ErrorHandler;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.LockModeType;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public class DeliveryAssignmentService {
     private static final int MIN_ESTIMATE_MINUTES = 1;
     private static final int MAX_ESTIMATE_MINUTES = 240;
     private final EntityManagerFactory emf;
-    private final DeliveryStatusDAO deliveryStatusDAO;
     private final BonusCalculator bonusCalculator = new BonusCalculator();
     private final FeatureFlagService featureFlags;
 
@@ -35,7 +39,6 @@ public class DeliveryAssignmentService {
 
     public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags) {
         this.emf = em.getEntityManagerFactory();
-        this.deliveryStatusDAO = new DeliveryStatusDAO(em);
         this.featureFlags = featureFlags;
     }
 
@@ -62,6 +65,32 @@ public class DeliveryAssignmentService {
             return new DeliveryStatusDAO(reader).findActiveByUser(userId).stream()
                     .map(delivery -> toDTO(delivery.getOrder(), delivery)).toList();
         }
+    }
+
+    // ________________________________________________________
+
+    public DeliveryBonusOverviewDTO bonuses(UUID userId, YearMonth month) {
+        try (EntityManager reader = emf.createEntityManager()) {
+            List<DeliveryBonusDTO> bonuses = new DeliveryStatusDAO(reader)
+                    .findBonusesByUser(userId, month.atDay(1).atStartOfDay(), month.plusMonths(1).atDay(1).atStartOfDay())
+                    .stream().map(this::toBonusDTO).toList();
+            BigDecimal total = bonuses.stream().map(DeliveryBonusDTO::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+            return DeliveryBonusOverviewDTO.builder().month(month.toString()).total(total).bonuses(bonuses).build();
+        }
+    }
+
+    // ________________________________________________________
+
+    private DeliveryBonusDTO toBonusDTO(Delivery delivery) {
+        Order order = delivery.getOrder();
+        return DeliveryBonusDTO.builder()
+                .orderId(order.getId())
+                .orderNumber(order.getId().toString().substring(0, 8).toUpperCase())
+                .deliveredAt(delivery.getDeliveredAt())
+                .amount(delivery.getBonusAmount())
+                .reason(bonusCalculator.reason(order.getTotalExclVat(), order.getCommissionAmount()))
+                .build();
     }
 
     // ________________________________________________________
@@ -131,29 +160,56 @@ public class DeliveryAssignmentService {
     private DeliveryAssignmentDTO transition(UUID orderId, UUID userId,
             DeliveryStatus expectedDelivery, OrderStatus expectedOrder,
             DeliveryStatus nextDelivery, OrderStatus nextOrder) {
+        return inLockedDelivery(orderId, userId, (order, delivery) -> {
+            if (delivery.getStatus() != expectedDelivery || order.getStatus() != expectedOrder) {
+                throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
+            }
+
+            LocalDateTime now = LocalDateTime.now();
+            delivery.setStatus(nextDelivery);
+            if (nextDelivery == DeliveryStatus.PICKED_UP) {
+                delivery.setPickedUpAt(now);
+            } else if (nextDelivery == DeliveryStatus.DELIVERED) {
+                delivery.setDeliveredAt(now);
+                if (featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) {
+                    delivery.setBonusAmount(bonusCalculator.calculate(order.getTotalExclVat(), order.getCommissionAmount()));
+                }
+            }
+            if (order.getStatus() != nextOrder) {
+                order.setStatus(nextOrder);
+                order.addStatusHistory(OrderStatusHistory.builder().status(nextOrder).changedAt(now).build());
+            }
+        });
+    }
+
+    // ________________________________________________________
+
+    public DeliveryAssignmentDTO setEstimate(UUID orderId, UUID userId, Integer minutesToPickup, Integer minutesToDeliver) {
+
+        validateEstimate(minutesToPickup, minutesToDeliver);
+
+        return inLockedDelivery(orderId, userId, (order, delivery) -> {
+            if (delivery.getStatus() == DeliveryStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED) {
+                throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
+            }
+
+            delivery.setMinutesToPickup(minutesToPickup);
+            delivery.setMinutesToDeliver(minutesToDeliver);
+            delivery.setEstimatedAt(LocalDateTime.now());
+        });
+
+    }
+
+    // ________________________________________________________
+
+    // Shared by the status steps and the estimate: one transaction holding the order and delivery row locks.
+    private DeliveryAssignmentDTO inLockedDelivery(UUID orderId, UUID userId, BiConsumer<Order, Delivery> change) {
         try (EntityManager transactionEm = emf.createEntityManager()) {
             try {
                 transactionEm.getTransaction().begin();
                 Delivery delivery = lockOwnedDelivery(new DeliveryStatusDAO(transactionEm), orderId, userId);
                 Order order = delivery.getOrder();
-                if (delivery.getStatus() != expectedDelivery || order.getStatus() != expectedOrder) {
-                    throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
-                }
-
-                LocalDateTime now = LocalDateTime.now();
-                delivery.setStatus(nextDelivery);
-                if (nextDelivery == DeliveryStatus.PICKED_UP) {
-                    delivery.setPickedUpAt(now);
-                } else if (nextDelivery == DeliveryStatus.DELIVERED) {
-                    delivery.setDeliveredAt(now);
-                    if (featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) {
-                        delivery.setBonusAmount(bonusCalculator.calculate(order.getTotalExclVat(), order.getCommissionAmount()));
-                    }
-                }
-                if (order.getStatus() != nextOrder) {
-                    order.setStatus(nextOrder);
-                    order.addStatusHistory(OrderStatusHistory.builder().status(nextOrder).changedAt(now).build());
-                }
+                change.accept(order, delivery);
                 transactionEm.flush();
                 DeliveryAssignmentDTO result = toDTO(order, delivery);
                 transactionEm.getTransaction().commit();
@@ -163,42 +219,6 @@ public class DeliveryAssignmentService {
                 throw exception;
             }
         }
-    }
-
-    // ________________________________________________________
-
-    public DeliveryAssignmentDTO setEstimate(UUID orderId, UUID userId, Integer minutesToPickup, Integer minutesToDeliver) {
-
-        validateEstimate(minutesToPickup, minutesToDeliver);
-        Order order = ErrorHandler.tryEntity(deliveryStatusDAO.findOrderById(orderId), Notifications.ORDER_NOT_FOUND.getDisplayName());
-        Delivery delivery = deliveryStatusDAO.findByOrderId(orderId);
-
-        if (delivery == null) {
-            throw new ApiException(409, Notifications.DELIVERY_NOT_ASSIGNED.getDisplayName());
-        }
-
-        DeliveryAgent agent = delivery.getAgent();
-
-        if (!agent.getUser().getId().equals(userId)) {
-            throw new ApiException(403, Notifications.DELIVERY_NOT_OWNED.getDisplayName());
-        }
-
-        if (!agent.isActive()) {
-            throw new ApiException(403, Notifications.DELIVERY_AGENT_NOT_ACTIVE.getDisplayName());
-        }
-
-        if (delivery.getStatus() == DeliveryStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED) {
-            throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
-        }
-
-        Delivery saved = deliveryStatusDAO.saveEstimate(delivery, minutesToPickup, minutesToDeliver);
-
-        if (saved == null) {
-            throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
-        }
-
-        return toDTO(order, saved);
-
     }
 
     // ________________________________________________________
