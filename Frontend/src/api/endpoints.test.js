@@ -52,6 +52,7 @@ const CALLS = {
     submitDriverApplication: (m) => m.submitDriverApplication({ vehicle: 'BIKE' }),
     resubmitDriverApplication: (m) => m.resubmitDriverApplication('42', { vehicle: 'BIKE' }),
     getAdminOverview: (m) => m.getAdminOverview(),
+    getManagementDashboard: (m) => m.getManagementDashboard(),
     getAdminRestaurants: (m) => m.getAdminRestaurants(),
     updateAdminRestaurant: (m) => m.updateAdminRestaurant('42', { name: 'X' }),
     setAdminRestaurantVisibility: (m) => m.setAdminRestaurantVisibility('42', false),

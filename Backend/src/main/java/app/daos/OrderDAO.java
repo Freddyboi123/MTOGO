@@ -5,6 +5,7 @@ import app.entities.Order;
 import app.enums.OrderStatus;
 import jakarta.persistence.EntityManager;
 
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
@@ -46,6 +47,35 @@ public class OrderDAO extends EntityManagerDAO<Order> {
         return executeQuery(() -> em.createQuery(jpql, Order.class)
             .setParameter("customerId", customerId)
             .getResultList());
+    }
+
+    // ________________________________________________________
+
+    public long countCreatedSince(LocalDateTime from) {
+
+        String jpql = "SELECT COUNT(o) FROM Order o WHERE o.createdAt >= :from";
+
+        return executeQuery(() -> em.createQuery(jpql, Long.class)
+            .setParameter("from", from)
+            .getSingleResult());
+    }
+
+    // ________________________________________________________
+
+    public List<LocalDateTime[]> findDeliveredSince(LocalDateTime from) {
+
+        String jpql = """
+            SELECT o.createdAt, h.changedAt FROM Order o JOIN o.statusHistory h
+            WHERE h.status = :delivered AND h.changedAt >= :from
+            """;
+
+        return executeQuery(() -> em.createQuery(jpql, Object[].class)
+            .setParameter("delivered", OrderStatus.DELIVERED)
+            .setParameter("from", from)
+            .getResultList()
+            .stream()
+            .map(row -> new LocalDateTime[]{(LocalDateTime) row[0], (LocalDateTime) row[1]})
+            .toList());
     }
 
     // ________________________________________________________

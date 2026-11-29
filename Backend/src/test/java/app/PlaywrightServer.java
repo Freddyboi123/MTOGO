@@ -36,6 +36,7 @@ public class PlaywrightServer {
     public static void main(String[] args) throws InterruptedException {
         System.setProperty(MailService.MAIL_DISABLED_PROPERTY, "true");
         System.setProperty(FeatureFlag.DELIVERY_OVERVIEW.getPropertyName(), "true");
+        System.setProperty(FeatureFlag.MANAGEMENT_DASHBOARD.getPropertyName(), "true");
 
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", DEFAULT_PORT));
 
@@ -60,6 +61,7 @@ public class PlaywrightServer {
             String password = PasswordService.hashHelper(Populator.OWNER_PASSWORD);
             createUser(em, "delivery-customer@mtogo.dk", Role.CUSTOMER, password);
             createUser(em, "admin@mtogo.dk", Role.ADMIN, password, "Admin", "Test");
+            createUser(em, "management@mtogo.dk", Role.OWNER, password, "Management", "Test");
             User courier = createUser(em, "delivery-courier@mtogo.dk", Role.DELIVERY_AGENT, password);
             User otherCourier = createUser(em, "delivery-other@mtogo.dk", Role.DELIVERY_AGENT, password);
             em.persist(DeliveryAgent.builder().user(courier).build());

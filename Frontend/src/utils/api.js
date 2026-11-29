@@ -115,6 +115,8 @@ export const resubmitDriverApplication = (id, body) =>
 
 export const getAdminOverview = () => api('/admin/overview');
 
+export const getManagementDashboard = () => api('/management/dashboard');
+
 export const getAdminRestaurants = () => api('/admin/restaurants');
 export const updateAdminRestaurant = (id, body) =>
   api(`/admin/restaurants/${id}`, { method: 'PUT', body });
