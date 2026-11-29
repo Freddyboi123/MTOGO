@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import ui from '../../../styles/shared.module.css';
 import DriverApplication from '../../DriverApplication/DriverApplication';
 import ApplicationSwitch from './ApplicationSwitch';
