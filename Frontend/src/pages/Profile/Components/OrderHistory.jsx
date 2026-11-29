@@ -154,6 +154,9 @@ export default function OrderHistory() {
           formatPrice={formatPrice}
           statusText={statusText}
           onClose={() => setSelectedId(null)}
+          onRated={(feedback) =>
+            setOrders((current) => current.map((order) => (order.id === feedback.orderId ? { ...order, feedback } : order)))
+          }
         />
       )}
     </div>

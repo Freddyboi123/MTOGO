@@ -732,6 +732,89 @@ class DeliveryStatusServiceTest {
         rejected(409, Notifications.DELIVERY_STATUS_INVALID, () -> service.setEstimate(orderId, ownerId, 10, 25));
     }
 
+    private int estimate(CyclicBarrier start) throws Exception {
+        try (EntityManager worker = emf.createEntityManager()) {
+            start.await(10, TimeUnit.SECONDS);
+            try {
+                new DeliveryAssignmentService(worker).setEstimate(orderId, ownerId, 10, 25);
+                return 200;
+            } catch (ApiException error) {
+                assertEquals(Notifications.DELIVERY_STATUS_INVALID.getDisplayName(), error.getMessage());
+                assertFalse(worker.getTransaction().isActive());
+                return error.getStatus();
+            }
+        }
+    }
+
+    private int estimateWhileOrderIsLocked(OrderStatus statusSetByHolder) throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        CyclicBarrier start = new CyclicBarrier(2);
+        try (EntityManager holder = emf.createEntityManager()) {
+            holder.getTransaction().begin();
+            try {
+                Order locked = holder.find(Order.class, orderId, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+                Future<Integer> pending = executor.submit(() -> estimate(start));
+                start.await(10, TimeUnit.SECONDS);
+                assertThrows(TimeoutException.class, () -> pending.get(250, TimeUnit.MILLISECONDS),
+                        "The estimate must wait for the order lock held by the status step");
+                locked.setStatus(statusSetByHolder);
+                holder.getTransaction().commit();
+                return pending.get(30, TimeUnit.SECONDS);
+            } finally {
+                if (holder.getTransaction().isActive()) holder.getTransaction().rollback();
+            }
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void estimateWaitsForTheOrderLockAndRechecksTheStatusAfterRelease() throws Exception {
+        assertEquals(409, estimateWhileOrderIsLocked(OrderStatus.CANCELLED));
+        Delivery saved = persistedDelivery();
+        assertNull(saved.getMinutesToPickup());
+        assertNull(saved.getMinutesToDeliver());
+        assertNull(saved.getEstimatedAt());
+    }
+
+    @Test
+    void estimateIsSavedOnceTheOrderLockIsReleased() throws Exception {
+        assertEquals(200, estimateWhileOrderIsLocked(OrderStatus.READY_FOR_PICKUP));
+        Delivery saved = persistedDelivery();
+        assertEquals(10, saved.getMinutesToPickup());
+        assertEquals(25, saved.getMinutesToDeliver());
+        assertNotNull(saved.getEstimatedAt());
+    }
+
+    @RepeatedTest(3)
+    void anEstimateRacingTheCompletionIsEitherSavedBeforeItOrRejected() throws Exception {
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        int estimateResult;
+        try {
+            Future<Integer> completion = executor.submit(() -> complete(start));
+            Future<Integer> estimate = executor.submit(() -> estimate(start));
+            assertEquals(200, completion.get(30, TimeUnit.SECONDS).intValue());
+            estimateResult = estimate.get(30, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+        Delivery saved = persistedDelivery();
+        assertEquals(DeliveryStatus.DELIVERED, saved.getStatus());
+        if (estimateResult == 200) {
+            assertEquals(10, saved.getMinutesToPickup());
+            assertFalse(saved.getEstimatedAt().isAfter(saved.getDeliveredAt()),
+                    "A saved estimate must have been written before the delivery was completed");
+        } else {
+            assertEquals(409, estimateResult);
+            assertNull(saved.getEstimatedAt());
+        }
+    }
+
     @Test
     void customerSeesTheExpectedDeliveryTimeFromTheEstimate() {
         OrderMapper mapper = new OrderMapper();

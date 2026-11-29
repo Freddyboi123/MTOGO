@@ -5,7 +5,6 @@ const PASSWORD = 'Password123!';
 const ADMIN = 'admin@mtogo.dk';
 const AGENT = 'delivery-courier@mtogo.dk';
 const CUSTOMER = 'delivery-customer@mtogo.dk';
-const APPLICANT = 'applicant-delivery@mtogo.dk';
 
 async function authenticate(request, email) {
   const response = await request.post(`${API}/users/auth/login`, { data: { email, password: PASSWORD } });
@@ -19,6 +18,12 @@ async function logIn(page, email) {
   await page.getByLabel('Adgangskode', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Log ind' }).click();
   await expect(page).toHaveURL('/');
+}
+
+async function freshApplicant(request) {
+  const response = await request.post(`${API}/test-fixtures/user`);
+  expect(response.status()).toBe(201);
+  return (await response.json()).email;
 }
 
 async function openProfile(page) {
@@ -73,11 +78,12 @@ test('an approved delivery agent sees the Delivery page in the profile and reach
 });
 
 test('a user who is approved while logged in gets the Delivery page without logging in again', async ({ page }) => {
-  await logIn(page, APPLICANT);
+  const email = await freshApplicant(page.request);
+  await logIn(page, email);
   await openProfile(page);
   await expect(deliveryPageButton(page)).toHaveCount(0);
 
-  const applicant = await authenticate(page.request, APPLICANT);
+  const applicant = await authenticate(page.request, email);
   const created = await page.request.post(`${API}/driver-applications`, {
     headers: applicant,
     data: {
