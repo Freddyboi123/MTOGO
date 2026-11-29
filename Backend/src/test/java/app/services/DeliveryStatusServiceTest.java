@@ -22,7 +22,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
@@ -234,10 +236,42 @@ class DeliveryStatusServiceTest {
         }
     }
 
+    private static final ZoneId COPENHAGEN = ZoneId.of("Europe/Copenhagen");
+    private static final ZoneId UTC = ZoneId.of("UTC");
+
+    private DeliveryAssignmentService bonusServiceAt(int hour, int minute) {
+        return bonusServiceAt(hour, minute, COPENHAGEN);
+    }
+
+    // The hour and minute are the server's local time in the given zone
+    private DeliveryAssignmentService bonusServiceAt(int hour, int minute, ZoneId serverZone) {
+        Clock clock = Clock.fixed(LocalDateTime.of(2026, 11, 29, hour, minute).atZone(serverZone).toInstant(), serverZone);
+        return new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"), clock);
+    }
+
+    private void deliverAt(int hour, int minute) {
+        deliverAt(hour, minute, COPENHAGEN);
+    }
+
+    private void deliverAt(int hour, int minute, ZoneId serverZone) {
+        service = bonusServiceAt(hour, minute, serverZone);
+        service.startPickup(orderId, ownerId);
+        service.pickUp(orderId, ownerId);
+        service.deliver(orderId, ownerId);
+    }
+
+    private void rateAgent(Integer agentRating) {
+        em.getTransaction().begin();
+        em.persist(Feedback.builder().order(em.find(Order.class, orderId))
+                .agentRating(agentRating).createdAt(LocalDateTime.now()).build());
+        em.getTransaction().commit();
+        em.clear();
+    }
+
     @Test
     void aCompletedDeliveryRegistersABonusForTheAgent() {
         setOrderTotals("1000", "46.00");
-        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"));
+        service = bonusServiceAt(12, 0);
         service.startPickup(orderId, ownerId);
         service.pickUp(orderId, ownerId);
         assertNull(bonus());
@@ -245,6 +279,122 @@ class DeliveryStatusServiceTest {
         service.deliver(orderId, ownerId);
 
         assertEquals(new BigDecimal("10.00"), bonus());
+    }
+
+    @Test
+    void aDeliveryCompletedBefore8GetsTheTimeOfDayBonus() {
+        setOrderTotals("1000", "46.00");
+
+        deliverAt(7, 30);
+
+        assertEquals(new BigDecimal("20.00"), bonus());
+    }
+
+    @Test
+    void aDeliveryCompletedAfter22GetsTheTimeOfDayBonus() {
+        setOrderTotals("1000", "46.00");
+
+        deliverAt(22, 30);
+
+        assertEquals(new BigDecimal("20.00"), bonus());
+    }
+
+    @Test
+    void aDeliveryCompletedAtExactly22GetsNoTimeOfDayBonus() {
+        setOrderTotals("1000", "46.00");
+
+        deliverAt(22, 0);
+
+        assertEquals(new BigDecimal("10.00"), bonus());
+    }
+
+    @Test
+    void onAServerInUtcTheLimitsStillFollowDanishTime() {
+        setOrderTotals("1000", "46.00");
+
+        // 21:30 UTC is 22:30 in Copenhagen in November
+        deliverAt(21, 30, UTC);
+
+        assertEquals(new BigDecimal("20.00"), bonus());
+    }
+
+    @Test
+    void onAServerInUtcAMorningDeliveryAfter8DanishTimeGetsNoTimeOfDayBonus() {
+        setOrderTotals("1000", "46.00");
+
+        // 07:30 UTC is 08:30 in Copenhagen in November
+        deliverAt(7, 30, UTC);
+
+        assertEquals(new BigDecimal("10.00"), bonus());
+    }
+
+    @Test
+    void theBonusOverviewNamesTheExtraBonusesIncludedInTheAmount() {
+        setOrderTotals("1000", "46.00");
+        deliverAt(23, 0);
+        rateAgent(5);
+        service.recalculateBonus(orderId);
+
+        DeliveryBonusDTO bonus = service.bonuses(ownerId, YearMonth.of(2026, 11)).getBonuses().getFirst();
+
+        assertEquals(new BigDecimal("25.00"), bonus.getAmount());
+        assertEquals(BonusReason.ORDER_SHARE, bonus.getReason());
+        assertEquals(List.of(BonusReason.TIME_OF_DAY, BonusReason.TOP_RATING), bonus.getExtras());
+    }
+
+    @Test
+    void theBonusOverviewHasNoExtrasForAnOrdinaryDelivery() {
+        setOrderTotals("1000", "46.00");
+        deliverAt(12, 0);
+
+        DeliveryBonusDTO bonus = service.bonuses(ownerId, YearMonth.of(2026, 11)).getBonuses().getFirst();
+
+        assertTrue(bonus.getExtras().isEmpty());
+    }
+
+    @Test
+    void aFiveStarRatingAddsTheRatingBonusOnlyOnce() {
+        setOrderTotals("1000", "46.00");
+        deliverAt(12, 0);
+        assertEquals(new BigDecimal("10.00"), bonus());
+        rateAgent(5);
+
+        service.recalculateBonus(orderId);
+        service.recalculateBonus(orderId);
+
+        assertEquals(new BigDecimal("15.00"), bonus());
+    }
+
+    @Test
+    void aFiveStarRatingAndALateDeliveryGiveBothExtraBonuses() {
+        setOrderTotals("1000", "46.00");
+        deliverAt(23, 0);
+        rateAgent(5);
+
+        service.recalculateBonus(orderId);
+
+        assertEquals(new BigDecimal("25.00"), bonus());
+    }
+
+    @Test
+    void aRatingBelowFiveGivesNoRatingBonus() {
+        setOrderTotals("1000", "46.00");
+        deliverAt(12, 0);
+        rateAgent(4);
+
+        service.recalculateBonus(orderId);
+
+        assertEquals(new BigDecimal("10.00"), bonus());
+    }
+
+    @Test
+    void theBonusCannotBeRecalculatedBeforeTheDeliveryIsCompleted() {
+        service = bonusServiceAt(12, 0);
+        service.startPickup(orderId, ownerId);
+
+        rejected(409, Notifications.DELIVERY_STATUS_INVALID, () -> service.recalculateBonus(orderId));
+
+        assertNull(bonus());
     }
 
     @Test

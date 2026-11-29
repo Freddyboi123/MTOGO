@@ -16,8 +16,10 @@ import jakarta.persistence.LockModeType;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -28,6 +30,7 @@ public class DeliveryAssignmentService {
     private final EntityManagerFactory emf;
     private final BonusCalculator bonusCalculator = new BonusCalculator();
     private final FeatureFlagService featureFlags;
+    private final Clock clock;
 
     // ________________________________________________________
 
@@ -38,8 +41,15 @@ public class DeliveryAssignmentService {
     // ________________________________________________________
 
     public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags) {
+        this(em, featureFlags, Clock.systemDefaultZone());
+    }
+
+    // ________________________________________________________
+
+    public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags, Clock clock) {
         this.emf = em.getEntityManagerFactory();
         this.featureFlags = featureFlags;
+        this.clock = clock;
     }
 
     // ________________________________________________________
@@ -90,6 +100,7 @@ public class DeliveryAssignmentService {
                 .deliveredAt(delivery.getDeliveredAt())
                 .amount(delivery.getBonusAmount())
                 .reason(bonusCalculator.reason(order.getTotalExclVat(), order.getCommissionAmount()))
+                .extras(bonusCalculator.extras(deliveredAt(delivery), agentRating(order)))
                 .build();
     }
 
@@ -165,14 +176,14 @@ public class DeliveryAssignmentService {
                 throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
             }
 
-            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = LocalDateTime.now(clock);
             delivery.setStatus(nextDelivery);
             if (nextDelivery == DeliveryStatus.PICKED_UP) {
                 delivery.setPickedUpAt(now);
             } else if (nextDelivery == DeliveryStatus.DELIVERED) {
                 delivery.setDeliveredAt(now);
                 if (featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) {
-                    delivery.setBonusAmount(bonusCalculator.calculate(order.getTotalExclVat(), order.getCommissionAmount()));
+                    delivery.setBonusAmount(bonusFor(order, delivery));
                 }
             }
             if (order.getStatus() != nextOrder) {
@@ -219,6 +230,52 @@ public class DeliveryAssignmentService {
                 throw exception;
             }
         }
+    }
+
+    // ________________________________________________________
+
+    /**
+     * Recalculates the bonus of a delivered order, e.g. after the customer has rated the delivery agent.
+     * The bonus is computed from scratch, so calling this more than once never adds the rating bonus twice.
+     */
+    public void recalculateBonus(UUID orderId) {
+        if (!featureFlags.isEnabled(FeatureFlag.DELIVERY_BONUS)) return;
+        try (EntityManager transactionEm = emf.createEntityManager()) {
+            try {
+                transactionEm.getTransaction().begin();
+                Delivery delivery = new DeliveryStatusDAO(transactionEm).findLockedDelivery(orderId)
+                        .orElseThrow(() -> new ApiException(409, Notifications.DELIVERY_NOT_ASSIGNED.getDisplayName()));
+                if (delivery.getStatus() != DeliveryStatus.DELIVERED) {
+                    throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
+                }
+                delivery.setBonusAmount(bonusFor(delivery.getOrder(), delivery));
+                transactionEm.getTransaction().commit();
+            } catch (RuntimeException exception) {
+                if (transactionEm.getTransaction().isActive()) transactionEm.getTransaction().rollback();
+                throw exception;
+            }
+        }
+    }
+
+    // ________________________________________________________
+
+    private BigDecimal bonusFor(Order order, Delivery delivery) {
+        return bonusCalculator.calculate(order.getTotalExclVat(), order.getCommissionAmount(),
+                deliveredAt(delivery), agentRating(order));
+    }
+
+    // ________________________________________________________
+
+    // deliveredAt is stored in the server's local time, so it is tied to the clock's zone before the bonus looks at it.
+    private ZonedDateTime deliveredAt(Delivery delivery) {
+        return delivery.getDeliveredAt() == null ? null : delivery.getDeliveredAt().atZone(clock.getZone());
+    }
+
+    // ________________________________________________________
+
+    private static Integer agentRating(Order order) {
+        Feedback feedback = order.getFeedback();
+        return feedback == null ? null : feedback.getAgentRating();
     }
 
     // ________________________________________________________

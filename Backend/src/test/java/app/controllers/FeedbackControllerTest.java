@@ -13,6 +13,7 @@ import app.enums.OrderStatus;
 import app.enums.Role;
 import app.exceptions.ApiException;
 import app.server.Setup;
+import app.services.DeliveryAssignmentService;
 import app.services.FeatureFlagService;
 import app.services.FeedbackService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -55,7 +56,7 @@ class FeedbackControllerTest {
         emf = TestHibernateConfig.getTestEmf();
         em = emf.createEntityManager();
         feedbackDAO = new FeedbackDAO(em);
-        FeedbackService service = new FeedbackService(feedbackDAO, new OrderDAO(em));
+        FeedbackService service = new FeedbackService(feedbackDAO, new OrderDAO(em), new DeliveryAssignmentService(em));
 
         em.getTransaction().begin();
         User customer = User.builder().email(UUID.randomUUID() + "@test.dk").build();

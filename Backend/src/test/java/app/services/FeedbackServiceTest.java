@@ -24,6 +24,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,7 +49,7 @@ class FeedbackServiceTest {
         em = emf.createEntityManager();
         feedbackDAO = new FeedbackDAO(em);
         orderDAO = new OrderDAO(em);
-        feedbackService = new FeedbackService(feedbackDAO, orderDAO);
+        feedbackService = new FeedbackService(feedbackDAO, orderDAO, new DeliveryAssignmentService(em));
 
         em.getTransaction().begin();
         customer = createUser();
@@ -280,5 +282,69 @@ class FeedbackServiceTest {
         expectError(400, Notifications.FEEDBACK_COMMENT_TOO_LONG,
             () -> feedbackService.rateOrder(customer.getId(), order.getId(), dto));
         assertEquals(0, feedbackDAO.count());
+    }
+
+    // ________________________________________________________
+
+    private Order createDeliveredOrderWithBonus() {
+        Order order = Order.builder()
+            .customer(customer)
+            .restaurant(restaurant)
+            .status(OrderStatus.DELIVERED)
+            .totalExclVat(new BigDecimal("1000"))
+            .commissionAmount(new BigDecimal("46.00"))
+            .build();
+        order.setDelivery(Delivery.builder().agent(agent).status(DeliveryStatus.DELIVERED)
+            .deliveredAt(LocalDateTime.of(2026, 11, 29, 12, 0)).bonusAmount(new BigDecimal("10.00")).build());
+        return orderDAO.create(order);
+    }
+
+    // ________________________________________________________
+
+    private BigDecimal bonusOf(Order order) {
+        try (EntityManager reader = emf.createEntityManager()) {
+            return reader.find(Order.class, order.getId()).getDelivery().getBonusAmount();
+        }
+    }
+
+    // ________________________________________________________
+
+    private FeedbackService withBonusFlag() {
+        return new FeedbackService(feedbackDAO, orderDAO,
+            new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true")));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aFiveStarCourierRatingAddsTheRatingBonusToTheDelivery() {
+        Order order = createDeliveredOrderWithBonus();
+
+        withBonusFlag().rateOrder(customer.getId(), order.getId(), ratings(3, 3, 5));
+
+        assertEquals(new BigDecimal("15.00"), bonusOf(order));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aCourierRatingBelowFiveLeavesTheBonusAsItWas() {
+        Order order = createDeliveredOrderWithBonus();
+
+        withBonusFlag().rateOrder(customer.getId(), order.getId(), ratings(5, 5, 4));
+
+        assertEquals(new BigDecimal("10.00"), bonusOf(order));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void anOrderWithoutADeliveryCanStillBeRated() {
+        Order order = orderDAO.create(Order.builder()
+            .customer(customer).restaurant(restaurant).status(OrderStatus.DELIVERED).build());
+
+        Feedback feedback = withBonusFlag().rateOrder(customer.getId(), order.getId(), ratings(5, 5, 5));
+
+        assertNotNull(feedback.getId());
     }
 }

@@ -3,8 +3,10 @@ package app.services;
 import app.daos.FeedbackDAO;
 import app.daos.OrderDAO;
 import app.dtos.FeedbackDTO;
+import app.entities.Delivery;
 import app.entities.Feedback;
 import app.entities.Order;
+import app.enums.DeliveryStatus;
 import app.enums.Notifications;
 import app.enums.OrderStatus;
 import app.exceptions.ApiException;
@@ -23,19 +25,21 @@ public class FeedbackService {
 
     private final FeedbackDAO feedbackDAO;
     private final OrderDAO orderDAO;
+    private final DeliveryAssignmentService deliveries;
     private final FeedbackMapper feedbackMapper = new FeedbackMapper();
 
     // ________________________________________________________
 
     public FeedbackService() {
-        this(new FeedbackDAO(Setup.em), new OrderDAO(Setup.em));
+        this(new FeedbackDAO(Setup.em), new OrderDAO(Setup.em), new DeliveryAssignmentService(Setup.em));
     }
 
     // ________________________________________________________
 
-    public FeedbackService(FeedbackDAO feedbackDAO, OrderDAO orderDAO) {
+    public FeedbackService(FeedbackDAO feedbackDAO, OrderDAO orderDAO, DeliveryAssignmentService deliveries) {
         this.feedbackDAO = feedbackDAO;
         this.orderDAO = orderDAO;
+        this.deliveries = deliveries;
     }
 
     // ________________________________________________________
@@ -77,8 +81,15 @@ public class FeedbackService {
 
         Feedback feedback = feedbackMapper.toEntity(dto);
         order.setFeedback(feedback);
+        Feedback saved = feedbackDAO.create(feedback);
 
-        return feedbackDAO.create(feedback);
+        // The rating comes after the delivery, so the courier's bonus is worked out again to include the 5-star bonus.
+        Delivery delivery = order.getDelivery();
+        if (delivery != null && delivery.getStatus() == DeliveryStatus.DELIVERED) {
+            deliveries.recalculateBonus(orderId);
+        }
+
+        return saved;
     }
 
     // ________________________________________________________
