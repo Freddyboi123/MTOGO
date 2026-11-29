@@ -5,6 +5,12 @@ const PASSWORD = 'Password123!';
 const MANAGEMENT = 'management@mtogo.dk';
 const CUSTOMER = 'delivery-customer@mtogo.dk';
 
+const danish = (value) => Number(value).toLocaleString('da-DK');
+
+function card(page, label) {
+  return page.getByText(label, { exact: true }).locator('xpath=..');
+}
+
 async function logIn(page, email) {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
@@ -24,10 +30,11 @@ test('management opens the dashboard from the header and sees the three numbers'
 
   await expect(page).toHaveURL('/ledelse');
   await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
-  await expect(page.getByText('Åbne ordrer')).toBeVisible();
-  await expect(page.getByText('Ordrer pr. 24 timer')).toBeVisible();
-  await expect(page.getByText('Behandlingstid')).toBeVisible();
-  await expect(page.getByText('Åbne ordrer').locator('xpath=..')).toContainText(String(data.openOrders));
+  await expect(card(page, 'Åbne ordrer')).toContainText(danish(data.openOrders));
+  await expect(card(page, 'Ordrer pr. 24 timer')).toContainText(danish(data.ordersPer24Hours));
+  await expect(card(page, 'Behandlingstid')).toContainText(
+    data.averageProcessingMinutes == null ? 'Ingen leveringer endnu' : `${danish(data.averageProcessingMinutes)} min.`
+  );
 });
 
 test('the dashboard is shown in English', async ({ page }) => {
@@ -48,5 +55,5 @@ test('a customer has no management link and cannot open the dashboard', async ({
   await expect(page.getByText('Kun ledelsen har adgang til dashboardet.')).toBeVisible();
 
   const response = await page.request.get(`${API}/management/dashboard`, { headers });
-  expect(response.ok()).toBe(false);
+  expect(response.status()).toBe(401);
 });
