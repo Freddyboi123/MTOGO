@@ -4,10 +4,12 @@ import dash from '../../../components/DashboardLayout.module.css';
 import styles from '../AdminPanel.module.css';
 import { getAdminOverview } from '../../../utils/api';
 import PageHead from './PageHead';
+import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
 
 export default function Overview() {
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');
+  const driverApplication = useFeatureFlag('driverApplication');
 
   useEffect(() => {
     getAdminOverview()
@@ -31,11 +33,13 @@ export default function Overview() {
           value={value('restaurantApplications')}
           note="Afventer behandling"
         />
-        <StatCard
-          label="Chaufføransøgninger"
-          value={value('courierApplications')}
-          note="Afventer behandling"
-        />
+        {driverApplication && (
+          <StatCard
+            label="Chaufføransøgninger"
+            value={value('courierApplications')}
+            note="Afventer behandling"
+          />
+        )}
         <StatCard label="Ansøgninger i alt" value={value('totalApplications')} note="Restauranter og chauffører" />
       </div>
     </>

@@ -6,6 +6,7 @@ import Restaurants from './Components/Restaurants';
 import Couriers from './Components/Couriers';
 import Applications from './Components/Applications';
 import Orders from './Components/Orders';
+import useFeatureFlag from '../../featureFlags/useFeatureFlag';
 
 const sections = [
   { path: '/', label: 'Overblik' },
@@ -17,6 +18,8 @@ const sections = [
 
 
 export default function AdminPanel() {
+  const driverApplication = useFeatureFlag('driverApplication');
+
   if (!isLoggedIn()) {
     return <Navigate to="/login" replace />;
   }
@@ -35,7 +38,7 @@ export default function AdminPanel() {
               {section.path === '/ansoegninger/*' && (
                 <Routes>
                   <Route path="restaurant" element={<Applications type="restaurant" />} />
-                  <Route path="chauffoer" element={<Applications type="chauffoer" />} />
+                  {driverApplication && <Route path="chauffoer" element={<Applications type="chauffoer" />} />}
                   <Route path="*" element={<Navigate to="restaurant" replace />} />
                 </Routes>
               )}
