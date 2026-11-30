@@ -26,16 +26,22 @@ async function completeDelivery(request, headers) {
 
 const kroner = (amount) => Number(amount).toFixed(2).replace('.', ',');
 
+function isDanishEarlyOrLate() {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Copenhagen', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+  return hour < 8 || hour >= 22;
+}
+
 test('the courier sees each bonus of the month with date, order number, amount and reason, and the total', async ({ page, request }) => {
   const headers = await login(page);
   const orderId = await completeDelivery(request, headers);
+  const amount = isDanishEarlyOrLate() ? 10.71 : 0.71;
   const orderNumber = orderId.slice(0, 8).toUpperCase();
 
   const response = await request.get(`${API}/deliveries/bonuses`, { headers });
   await expect(response).toBeOK();
   const { data } = await response.json();
   const bonus = data.bonuses.find((item) => item.orderId === orderId);
-  expect(bonus).toMatchObject({ orderNumber, amount: 0.71, reason: 'ORDER_SHARE' });
+  expect(bonus).toMatchObject({ orderNumber, amount, reason: 'ORDER_SHARE' });
   expect(bonus.deliveredAt).toBeTruthy();
 
   await page.goto('/chauffoerpanel/indtjening');
@@ -43,7 +49,7 @@ test('the courier sees each bonus of the month with date, order number, amount a
 
   const row = page.getByRole('row', { name: new RegExp(orderNumber) });
   await expect(row).toContainText(`#${orderNumber}`);
-  await expect(row).toContainText('0,71');
+  await expect(row).toContainText(kroner(amount));
   await expect(row).toContainText('1 % af ordrens værdi uden moms');
   await expect(row.getByRole('cell').first()).not.toHaveText('Ikke angivet');
 
