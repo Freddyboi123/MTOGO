@@ -120,6 +120,31 @@ class EnumCheckConstraintsTest {
     // ________________________________________________________
 
     @Test
+    void anOldOrdersTableAcceptsReceivedAfterTheSync() {
+        try (EntityManager em = emf.createEntityManager()) {
+            em.getTransaction().begin();
+            em.createNativeQuery("ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'))")
+                .executeUpdate();
+            em.getTransaction().commit();
+        }
+
+        EnumCheckConstraints.sync(emf);
+
+        try (EntityManager em = emf.createEntityManager()) {
+            em.getTransaction().begin();
+            Order order = em.find(Delivery.class, deliveryId).getOrder();
+            order.setStatus(OrderStatus.RECEIVED);
+            em.getTransaction().commit();
+        }
+
+        try (EntityManager em = emf.createEntityManager()) {
+            assertEquals(OrderStatus.RECEIVED, em.find(Delivery.class, deliveryId).getOrder().getStatus());
+        }
+    }
+
+    // ________________________________________________________
+
+    @Test
     void theSyncCanRunAtEveryStartup() {
         EnumCheckConstraints.sync(emf);
         EnumCheckConstraints.sync(emf);
