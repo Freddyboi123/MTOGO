@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.YearMonth;
@@ -429,9 +430,11 @@ class DeliveryStatusServiceTest {
         em.clear();
     }
 
+    // Delivered at noon today, so the test does not get the early/late bonus when it runs at night
     private void completeWithBonus() {
         setOrderTotals("1000", "46.00");
-        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"));
+        Clock noonToday = Clock.fixed(LocalDate.now().atTime(12, 0).atZone(COPENHAGEN).toInstant(), COPENHAGEN);
+        service = new DeliveryAssignmentService(em, new FeatureFlagService(name -> "true"), noonToday);
         service.startPickup(orderId, ownerId);
         service.pickUp(orderId, ownerId);
         service.deliver(orderId, ownerId);
