@@ -1,6 +1,8 @@
 package app.configs;
 
 import app.enums.DeliveryStatus;
+import app.enums.OrderStatus;
+import app.enums.PaymentStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 
@@ -13,7 +15,10 @@ public final class EnumCheckConstraints {
     private record EnumColumn(String table, String column, Class<? extends Enum<?>> type) {}
 
     private static final List<EnumColumn> COLUMNS = List.of(
-        new EnumColumn("deliveries", "status", DeliveryStatus.class)
+        new EnumColumn("deliveries", "status", DeliveryStatus.class),
+        new EnumColumn("orders", "status", OrderStatus.class),
+        new EnumColumn("order_status_history", "status", OrderStatus.class),
+        new EnumColumn("payments", "status", PaymentStatus.class)
     );
 
     // ________________________________________________________
