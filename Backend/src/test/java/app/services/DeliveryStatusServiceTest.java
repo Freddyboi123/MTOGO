@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -707,6 +708,17 @@ class DeliveryStatusServiceTest {
         assertEquals(List.of(OrderStatus.READY_FOR_PICKUP), state().history());
         assertEquals(10, service.mine(ownerId).getFirst().getMinutesToPickup());
         assertEquals(25, service.mine(ownerId).getFirst().getMinutesToDeliver());
+    }
+
+    @Test
+    void estimateSetsTheExpectedPickupTimeWhenTheOrderHasNone() {
+        assertNull(service.mine(ownerId).getFirst().getExpectedPickupTime());
+        DeliveryAssignmentDTO result = service.setEstimate(orderId, ownerId, 10, 25);
+        Delivery saved = persistedDelivery();
+        LocalDateTime expected = saved.getEstimatedAt().plusMinutes(10);
+        // The database rounds to microseconds, so the in-memory result can differ by less than one.
+        assertTrue(Math.abs(Duration.between(expected, result.getExpectedPickupTime()).toNanos()) < 1_000);
+        assertEquals(expected, service.mine(ownerId).getFirst().getExpectedPickupTime());
     }
 
     @Test
