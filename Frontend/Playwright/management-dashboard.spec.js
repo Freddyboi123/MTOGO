@@ -55,5 +55,5 @@ test('a customer has no management link and cannot open the dashboard', async ({
   await expect(page.getByText('Kun ledelsen har adgang til dashboardet.')).toBeVisible();
 
   const response = await page.request.get(`${API}/management/dashboard`, { headers });
-  expect(response.status()).toBe(401);
+  expect(response.status()).toBe(403);
 });

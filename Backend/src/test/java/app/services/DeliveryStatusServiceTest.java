@@ -878,7 +878,8 @@ class DeliveryStatusServiceTest {
         }
         LocalDateTime before = LocalDateTime.now();
         service.setEstimate(orderId, ownerId, 10, 25);
-        LocalDateTime after = LocalDateTime.now();
+        // The database rounds to microseconds, which can push the saved time just past "now".
+        LocalDateTime after = LocalDateTime.now().plusNanos(1_000);
         try (EntityManager reader = emf.createEntityManager()) {
             LocalDateTime expected = mapper.toDTO(reader.find(Order.class, orderId)).getExpectedDeliveryAt();
             assertNotNull(expected);

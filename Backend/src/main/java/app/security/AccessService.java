@@ -6,6 +6,7 @@ import app.entities.User;
 import app.enums.Role;
 import app.server.Setup;
 import io.javalin.http.Context;
+import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.UnauthorizedResponse;
 import io.javalin.security.RouteRole;
 import jakarta.persistence.EntityManager;
@@ -52,7 +53,8 @@ public class AccessService implements IAccessService {
             User user = new UserDAO(reader).getById(userDTO.getId());
             Set<RouteRole> allowedRoles = ctx.routeRoles(); // roles allowed for the current route
             if (!securityController.authorize(user, allowedRoles)) {
-                throw new UnauthorizedResponse("Unauthorized with roles: " + user.getRoles() + ". Needed roles are: " + allowedRoles);
+                // Logged in but without the right role: 403, so the frontend does not mistake it for an expired session.
+                throw new ForbiddenResponse("Unauthorized with roles: " + user.getRoles() + ". Needed roles are: " + allowedRoles);
             }
         }
     }

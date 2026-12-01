@@ -128,7 +128,7 @@ test('only the courier who has the delivery can set the estimate', async ({ page
     headers: await authenticate(request, CUSTOMER),
     data: body
   });
-  expect(customer.status()).toBe(401);
+  expect(customer.status()).toBe(403);
 
   const anonymous = await request.put(`${API}/deliveries/${orderId}/estimate`, { data: body });
   expect(anonymous.status()).toBe(401);
