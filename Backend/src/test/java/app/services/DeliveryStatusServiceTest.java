@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -882,7 +883,7 @@ class DeliveryStatusServiceTest {
         LocalDateTime before = LocalDateTime.now();
         service.setEstimate(orderId, ownerId, 10, 25);
         // The database rounds to microseconds, which can push the saved time just past "now".
-        LocalDateTime after = LocalDateTime.now().plusNanos(1_000);
+        LocalDateTime after = LocalDateTime.now().plus(Duration.ofNanos(1_000));
         try (EntityManager reader = emf.createEntityManager()) {
             LocalDateTime expected = mapper.toDTO(reader.find(Order.class, orderId)).getExpectedDeliveryAt();
             assertNotNull(expected);
