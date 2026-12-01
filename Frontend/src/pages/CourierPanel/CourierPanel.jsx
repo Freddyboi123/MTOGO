@@ -189,6 +189,8 @@ export default function CourierPanel() {
   const myDeliveries = pathname === '/chauffoerpanel/ture';
   const earnings = pathname === '/chauffoerpanel/indtjening';
   const deliveryBonus = useFeatureFlag('deliveryBonus');
+  const courierDocuments = useFeatureFlag('courierDocuments');
+  const courierSettings = useFeatureFlag('courierSettings');
   const [user, setUser] = useState(getSessionUser);
   const [checkingAccess, setCheckingAccess] = useState(() => isLoggedIn() && !isDeliveryAgent(getSessionUser()));
   const authorized = isDeliveryAgent(user);
@@ -208,9 +210,9 @@ export default function CourierPanel() {
     { to: '/chauffoerpanel', label: texts.nav.deliveries },
     { to: '/chauffoerpanel/ture', label: texts.nav.trips },
     { to: '/chauffoerpanel/indtjening', label: texts.nav.earnings },
-    { to: '/chauffoerpanel/dokumenter', label: texts.nav.documents },
-    { to: '/chauffoerpanel/indstillinger', label: texts.nav.settings }
-  ];
+    courierDocuments && { to: '/chauffoerpanel/dokumenter', label: texts.nav.documents },
+    courierSettings && { to: '/chauffoerpanel/indstillinger', label: texts.nav.settings }
+  ].filter(Boolean);
 
   useEffect(() => {
     if (!checkingAccess) return undefined;

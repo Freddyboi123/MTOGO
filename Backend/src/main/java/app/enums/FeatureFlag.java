@@ -13,7 +13,11 @@ public enum FeatureFlag {
     RATINGS("ratings"),
     MANAGEMENT_DASHBOARD("managementDashboard"),
     LANGUAGE_CHOICE("languageChoice"),
-    DRIVER_APPLICATION("driverApplication");
+    DRIVER_APPLICATION("driverApplication"),
+    OPENING_HOURS("openingHours"),
+    RESTAURANT_COVER_PHOTO("restaurantCoverPhoto"),
+    COURIER_DOCUMENTS("courierDocuments"),
+    COURIER_SETTINGS("courierSettings");
 
     // ________________________________________________________
 
