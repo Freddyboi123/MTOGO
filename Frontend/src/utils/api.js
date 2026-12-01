@@ -168,9 +168,13 @@ export function useApplicationCounts() {
 
 export const isLoggedIn = () => Boolean(localStorage.getItem('token'));
 
+export const LOGOUT_EVENT = 'mtogo:logout';
+
 export function logout() {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
+  localStorage.removeItem('basket');
+  window.dispatchEvent(new Event(LOGOUT_EVENT));
 }
 
 export function getUser() {
