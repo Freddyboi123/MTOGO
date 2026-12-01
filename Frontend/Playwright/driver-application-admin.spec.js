@@ -182,8 +182,8 @@ test('the delivery application list and the decision are closed to everyone but 
   const customer = await authenticate(page.request, 'delivery-customer@mtogo.dk');
   const { id } = await applyForDelivery(page.request, 'delivery-customer@mtogo.dk');
 
-  expect((await page.request.get(`${API}/driver-applications`, { headers: customer })).status()).toBe(401);
-  expect((await page.request.get(`${API}/driver-application/${id}`, { headers: customer })).status()).toBe(401);
+  expect((await page.request.get(`${API}/driver-applications`, { headers: customer })).status()).toBe(403);
+  expect((await page.request.get(`${API}/driver-application/${id}`, { headers: customer })).status()).toBe(403);
   expect(
     (
       await page.request.put(`${API}/driver-application/${id}/decision`, {
@@ -191,7 +191,7 @@ test('the delivery application list and the decision are closed to everyone but 
         data: { status: 'APPROVED' }
       })
     ).status()
-  ).toBe(401);
+  ).toBe(403);
 
   const admin = await authenticate(page.request, ADMIN);
   const list = await page.request.get(`${API}/driver-applications`, { headers: admin });

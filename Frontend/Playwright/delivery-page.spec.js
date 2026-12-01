@@ -44,9 +44,9 @@ test('a customer without an approved application has no Delivery page', async ({
 test('the delivery routes reject a user who is not a delivery agent', async ({ page }) => {
   const headers = await authenticate(page.request, CUSTOMER);
 
-  expect((await page.request.get(`${API}/deliveries/available`, { headers })).status()).toBe(401);
-  expect((await page.request.get(`${API}/deliveries/mine`, { headers })).status()).toBe(401);
-  expect((await page.request.post(`${API}/deliveries/${crypto.randomUUID()}/accept`, { headers })).status()).toBe(401);
+  expect((await page.request.get(`${API}/deliveries/available`, { headers })).status()).toBe(403);
+  expect((await page.request.get(`${API}/deliveries/mine`, { headers })).status()).toBe(403);
+  expect((await page.request.post(`${API}/deliveries/${crypto.randomUUID()}/accept`, { headers })).status()).toBe(403);
 });
 
 test('opening the delivery page directly is refused for a user who is not a delivery agent', async ({ page }) => {

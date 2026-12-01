@@ -252,7 +252,7 @@ test('the driver applications are only for logged in customers and the admin lis
   const headers = { Authorization: `Bearer ${await token(page)}` };
 
   expect((await page.request.get(`${API}/my-driver-applications`, { headers })).status()).toBe(200);
-  expect((await page.request.get(`${API}/driver-applications`, { headers })).status()).toBe(401);
+  expect((await page.request.get(`${API}/driver-applications`, { headers })).status()).toBe(403);
   expect(
     (
       await page.request.put(`${API}/driver-application/00000000-0000-0000-0000-000000000000/decision`, {
@@ -260,5 +260,5 @@ test('the driver applications are only for logged in customers and the admin lis
         data: { status: 'APPROVED' }
       })
     ).status()
-  ).toBe(401);
+  ).toBe(403);
 });
