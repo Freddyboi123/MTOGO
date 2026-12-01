@@ -330,13 +330,22 @@ public class DeliveryAssignmentService {
                 .restaurantName(order.getRestaurant().getName())
                 .pickupAddress(format(order.getRestaurant().getAddress()))
                 .deliveryAddress(format(order.getDeliveryAddress()))
-                .expectedPickupTime(order.getExpectedPickupAt())
+                .expectedPickupTime(expectedPickupTime(order, delivery))
                 .assignedAt(delivery == null ? null : delivery.getAssignedAt())
                 .orderStatus(order.getStatus())
                 .deliveryStatus(delivery == null ? null : delivery.getStatus())
                 .minutesToPickup(delivery == null ? null : delivery.getMinutesToPickup())
                 .minutesToDeliver(delivery == null ? null : delivery.getMinutesToDeliver())
                 .build();
+    }
+
+    // ________________________________________________________
+
+    // The order has no pickup time of its own unless one was set, so the courier's estimate fills it in.
+    private static LocalDateTime expectedPickupTime(Order order, Delivery delivery) {
+        if (order.getExpectedPickupAt() != null) return order.getExpectedPickupAt();
+        if (delivery == null || delivery.getEstimatedAt() == null || delivery.getMinutesToPickup() == null) return null;
+        return delivery.getEstimatedAt().plusMinutes(delivery.getMinutesToPickup());
     }
 
     // ________________________________________________________

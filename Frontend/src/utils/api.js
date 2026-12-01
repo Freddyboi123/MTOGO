@@ -25,6 +25,13 @@ export async function api(path, { method = 'GET', body } = {}) {
     
   }
 
+  // A 401 on a request that sent a token means the session has expired (or the token is no longer valid).
+  // Drop the dead session and send the user to log in again instead of leaving every action failing silently.
+  if (res.status === 401 && token && !path.startsWith('/users/auth/')) {
+    expireSession();
+    throw Object.assign(new Error('Din session er udløbet. Log venligst ind igen.'), { status: 401 });
+  }
+
   if (!res.ok) {
     const message = typeof data === 'string' ? data : data?.message;
     throw Object.assign(new Error(message || 'Noget gik galt.'), { status: res.status });
@@ -175,6 +182,14 @@ export function logout() {
   localStorage.removeItem('user');
   localStorage.removeItem('basket');
   window.dispatchEvent(new Event(LOGOUT_EVENT));
+}
+
+// Keeps the basket, so a customer whose session timed out does not lose it.
+function expireSession() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.dispatchEvent(new Event(LOGOUT_EVENT));
+  if (window.location.pathname !== '/login') window.location.assign('/login');
 }
 
 export function getUser() {
