@@ -37,3 +37,15 @@ jobs:
             sleep 60
           done
           exit 1
+
+  zap:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: OWASP ZAP baseline scan of the deployed frontend
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: https://mtogo.roneu.dk
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-report

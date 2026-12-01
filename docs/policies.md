@@ -54,14 +54,27 @@ The Definition of Done is maintained in this repository. An issue may only be mo
 
 - CI measures backend test coverage with JaCoCo and shows a summary on every run. The full report is uploaded as the build artifact backend-reports
 - The build fails if line coverage of the backend is below the required minimum
-- The required minimum is 60% line coverage. It was introduced at 25%, just below the coverage at that time (28.7%), and raised to 60% on 25 November 2026 when the coverage was 66.4%, so coverage can not fall
+- The required minimum is 68% line coverage. It was introduced at 25%, just below the coverage at that time (28.7%), raised to 60% on 25 November 2026 when the coverage was 66.4%, and raised to 68% on 1 December 2026 when the coverage was 70.3%, so coverage can not fall
 - We raise the minimum as tests are added. The minimum is reviewed at the weekly flow review and is never lowered. It is set by `coverage.line.minimum` in `Backend/pom.xml`
 
 ### Static analysis
 
 - CI runs SpotBugs on the backend and shows the findings in the summary of every run
+- SpotBugs includes the FindSecBugs security rules, which look for problems such as injection, weak cryptography and unsafe logging
 - The build fails on high priority findings. Lower priority findings are reported but do not fail the build
 - Known findings that we accept for now are listed in `Backend/spotbugs-exclude.xml` with a reason. New findings are fixed, not excluded, unless the team agrees otherwise in the review
+
+### Security
+
+- Dependabot checks the Maven, npm and GitHub Actions dependencies every week and opens a pull request when a dependency has a known vulnerability or a new version
+- After each deploy the smoke workflow runs an OWASP ZAP baseline scan of the deployed frontend and uploads the report as the artifact zap-report
+- The ZAP scan reports but does not fail the build yet. The findings are reviewed at the weekly flow review, and the rules we agree on are turned into failing rules, the same way the coverage minimum was introduced
+
+### Bugs
+
+- A bug fix includes a test that fails without the fix, so the same bug can not come back
+- Bugs found in exploratory testing are registered as issues with the label bug and end as automated tests
+- The pull request template lists these checks together with the Definition of Done
 
 ## Collaboration
 
