@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer } from 'react';
 import { BasketContext } from './BasketContext';
+import { LOGOUT_EVENT } from '../utils/api';
 import { basketCount, basketReducer, basketTotal, emptyBasket, isOtherRestaurant } from './basketReducer';
 
 const STORAGE_KEY = 'basket';
@@ -23,6 +24,12 @@ export default function BasketProvider({ children }) {
       return;
     }
   }, [basket]);
+
+  useEffect(() => {
+    const clearOnLogout = () => dispatch({ type: 'clear' });
+    window.addEventListener(LOGOUT_EVENT, clearOnLogout);
+    return () => window.removeEventListener(LOGOUT_EVENT, clearOnLogout);
+  }, []);
 
   const value = useMemo(
     () => ({

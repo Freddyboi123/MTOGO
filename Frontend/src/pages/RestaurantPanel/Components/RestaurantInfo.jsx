@@ -7,6 +7,7 @@ import useTexts from '../../../language/useTexts';
 import useLanguage from '../../../language/useLanguage';
 import { cuisines, cuisineLabel } from '../../../components/RestaurantFilters';
 import { updateMyRestaurant } from '../../../utils/api';
+import useFeatureFlag from '../../../featureFlags/useFeatureFlag';
 
 const restaurantPanelTranslations = {
   da: {
@@ -61,6 +62,7 @@ function formFrom(restaurant) {
 export default function RestaurantInfo({ myRestaurant, onRestaurantChanged }) {
   const texts = useTexts(restaurantPanelTranslations).info;
   const { language } = useLanguage();
+  const coverPhoto = useFeatureFlag('restaurantCoverPhoto');
   const [form, setForm] = useState(() => formFrom(myRestaurant));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -176,9 +178,11 @@ export default function RestaurantInfo({ myRestaurant, onRestaurantChanged }) {
       <div className={styles.preview}>
         <img className={styles.previewPhoto} src={coverImage} alt="" />
         <div className={styles.previewBody}>
-          <button className={cx(ui.btn, ui.btnOutline, ui.btnSmall, styles.changeCover)}>
-            {texts.cover}
-          </button>
+          {coverPhoto && (
+            <button type="button" className={cx(ui.btn, ui.btnOutline, ui.btnSmall, styles.changeCover)}>
+              {texts.cover}
+            </button>
+          )}
           <h3 className={styles.previewName}>{form.name || myRestaurant.name}</h3>
           <p className={styles.previewKind}>{cuisineLabel(form.cuisine, language)}</p>
           {form.description && <p className={styles.description}>{form.description}</p>}

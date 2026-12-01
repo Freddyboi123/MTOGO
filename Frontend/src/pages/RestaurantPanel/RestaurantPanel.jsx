@@ -51,13 +51,13 @@ const restaurantPanelTranslations = {
   }
 };
 
-const buildItems = (id, ordering, nav) =>
+const buildItems = (id, ordering, openingHours, nav) =>
   [
     { to: `/restaurantpanel/${id}/overblik`, label: nav.overview },
     ordering && { to: `/restaurantpanel/${id}/ordrer`, label: nav.orders },
     { to: `/restaurantpanel/${id}`, label: nav.restaurant },
     { to: `/restaurantpanel/${id}/menu`, label: nav.menu },
-    { to: `/restaurantpanel/${id}/aabningstider`, label: nav.hours }
+    openingHours && { to: `/restaurantpanel/${id}/aabningstider`, label: nav.hours }
   ].filter(Boolean);
 
 const sectionIds = {
@@ -72,6 +72,7 @@ export default function RestaurantPanel() {
   const [myRestaurant, setMyRestaurant] = useState(null);
   const [error, setError] = useState('');
   const ordering = useFeatureFlag('ordering');
+  const openingHours = useFeatureFlag('openingHours');
   const texts = useTexts(restaurantPanelTranslations);
 
   async function loadRestaurant() {
@@ -103,7 +104,7 @@ export default function RestaurantPanel() {
     return (
       <DashboardLayout
         role={texts.role}
-        items={buildItems(id, ordering, texts.nav)}
+        items={buildItems(id, ordering, openingHours, texts.nav)}
         breadcrumb={texts.breadcrumb}
         user={texts.role}
         helpLink
@@ -119,7 +120,7 @@ export default function RestaurantPanel() {
   return (
     <DashboardLayout
       role={texts.role}
-      items={buildItems(id, ordering, texts.nav)}
+      items={buildItems(id, ordering, openingHours, texts.nav)}
       breadcrumb={`${myRestaurant.name}  /  ${texts.breadcrumb}`}
       user="Luca Moretti"
       helpLink
@@ -146,9 +147,9 @@ export default function RestaurantPanel() {
         <RestaurantInfo myRestaurant={myRestaurant} onRestaurantChanged={setMyRestaurant} />
       </div>
 
-      <div id="menu" className={styles.split}>
+      <div id="menu" className={openingHours ? styles.split : styles.single}>
         <MenuPanel restaurantId={id} categories={myRestaurant.categories ?? []} onMenuChanged={loadRestaurant} />
-        <OpeningHours />
+        {openingHours && <OpeningHours />}
       </div>
 
       {ordering && (
