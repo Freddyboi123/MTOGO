@@ -4,6 +4,7 @@ import app.entities.DriverApplication;
 import app.entities.RestaurantApplication;
 import app.entities.User;
 import app.enums.ApplicationStatus;
+import app.enums.OrderStatus;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import jakarta.mail.internet.InternetAddress;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -286,6 +288,80 @@ class MailServiceTest {
     void driverApplicationEmailIsNotSentForPendingStatus() {
         MailService.MailResult result = mailService()
                 .sendApplicationStatusEmail(driverApplication(ApplicationStatus.PENDING, null));
+
+        assertFalse(result.sent());
+        assertEquals(0, greenMail.getReceivedMessages().length);
+    }
+
+    // ________________________________________________________
+
+    private MailService.DeliveryUpdate deliveryUpdate(OrderStatus status, LocalDateTime expectedDeliveryAt) {
+        return new MailService.DeliveryUpdate(RECIPIENT, "Anna", "Jensen", "Test Pizza", "AB12CD34",
+                "Testvej 1, 2100, København", status, expectedDeliveryAt);
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void outForDeliveryEmailTellsTheCustomerTheOrderIsOnItsWay() throws Exception {
+        MailService.MailResult result = mailService()
+                .sendDeliveryUpdateEmail(deliveryUpdate(OrderStatus.OUT_FOR_DELIVERY, LocalDateTime.of(2026, 12, 2, 18, 45)));
+
+        assertTrue(result.sent());
+        MimeMessage message = onlyReceivedMessage();
+        assertEquals(RECIPIENT, message.getAllRecipients()[0].toString());
+        assertEquals("MTOGO: Din ordre er på vej / Your order is on its way", message.getSubject());
+        String body = message.getContent().toString();
+        assertTrue(body.contains("Hej Anna Jensen"));
+        assertTrue(body.contains("hentet din ordre hos Test Pizza"));
+        assertTrue(body.contains("Forventet levering omkring kl. 18:45"));
+        assertTrue(body.contains("Ordrenummer: #AB12CD34"));
+        assertTrue(body.contains("Leveringsadresse: Testvej 1, 2100, København"));
+        assertTrue(body.contains("Hi Anna Jensen"));
+        assertTrue(body.contains("picked up your order from Test Pizza"));
+        assertTrue(body.contains("Expected delivery around 18:45"));
+        assertTrue(body.contains("Order number: #AB12CD34"));
+        assertTrue(body.contains("Delivery address: Testvej 1, 2100, København"));
+        assertTrue(body.contains("http://localhost:5173/min-profil"));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void outForDeliveryEmailLeavesOutTheTimeWithoutAnEstimate() throws Exception {
+        mailService().sendDeliveryUpdateEmail(deliveryUpdate(OrderStatus.OUT_FOR_DELIVERY, null));
+
+        String body = onlyReceivedMessage().getContent().toString();
+        assertTrue(body.contains("er nu på vej til dig"));
+        assertTrue(body.contains("it is now on its way to you"));
+        assertFalse(body.contains("Forventet levering"));
+        assertFalse(body.contains("Expected delivery"));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deliveredEmailTellsTheCustomerTheOrderHasArrived() throws Exception {
+        MailService.MailResult result = mailService()
+                .sendDeliveryUpdateEmail(deliveryUpdate(OrderStatus.DELIVERED, LocalDateTime.of(2026, 12, 2, 18, 45)));
+
+        assertTrue(result.sent());
+        MimeMessage message = onlyReceivedMessage();
+        assertEquals("MTOGO: Din ordre er leveret / Your order has been delivered", message.getSubject());
+        String body = message.getContent().toString();
+        assertTrue(body.contains("Din ordre fra Test Pizza er nu leveret"));
+        assertTrue(body.contains("Your order from Test Pizza has been delivered"));
+        assertTrue(body.contains("#AB12CD34"));
+        assertFalse(body.contains("Forventet levering"));
+        assertFalse(body.contains("Expected delivery"));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deliveryUpdateEmailIsNotSentForOtherStatuses() {
+        MailService.MailResult result = mailService()
+                .sendDeliveryUpdateEmail(deliveryUpdate(OrderStatus.PREPARING, null));
 
         assertFalse(result.sent());
         assertEquals(0, greenMail.getReceivedMessages().length);
