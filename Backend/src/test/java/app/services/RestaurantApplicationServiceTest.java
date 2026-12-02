@@ -115,6 +115,18 @@ class RestaurantApplicationServiceTest {
     // ________________________________________________________
 
     @Test
+    void anApplicationWithoutAStreetNumberIsRejected() {
+        RestaurantApplicationDTO dto = applicationDTO();
+        dto.setStreet("Testvej");
+
+        ApiException exception = assertThrows(ApiException.class, () -> service.submitApplication(applicant.getId(), dto));
+
+        assertEquals(400, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
     void anApplicationWithoutALocationIsRejected() {
         RestaurantApplicationDTO dto = applicationDTO();
         dto.setLatitude(null);

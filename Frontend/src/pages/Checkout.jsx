@@ -7,6 +7,7 @@ import cx from '../utils/cx';
 import ui from '../styles/shared.module.css';
 import styles from './Checkout.module.css';
 import { getProfile, isLoggedIn, placeOrder } from '../utils/api';
+import { hasStreetNumber } from '../utils/addresses';
 import useBasket from '../basket/useBasket';
 import useTexts from '../language/useTexts';
 
@@ -37,6 +38,7 @@ const checkoutTranslations = {
     login: 'Log ind',
     signUp: 'Opret konto',
     addressRequired: 'Vælg en adresse med husnummer fra forslagene.',
+    streetNumberRequired: 'Adressen mangler et husnummer, fx Bytoften 12.',
     paymentFailed: 'Betalingen blev afvist. Der er ikke oprettet nogen ordre.',
     failed: 'Ordren kunne ikke oprettes. Prøv igen om lidt.',
     confirmedTitle: 'Tak for din bestilling.',
@@ -72,6 +74,7 @@ const checkoutTranslations = {
     login: 'Log in',
     signUp: 'Sign up',
     addressRequired: 'Pick an address with a house number from the suggestions.',
+    streetNumberRequired: 'The address is missing a street number, e.g. Bytoften 12.',
     paymentFailed: 'The payment was declined. No order has been created.',
     failed: 'The order could not be created. Please try again shortly.',
     confirmedTitle: 'Thank you for your order.',
@@ -156,6 +159,10 @@ export default function Checkout() {
   function submit() {
     if (!address.street || !address.postalCode || !address.city) {
       setError(checkoutTexts.addressRequired);
+      return;
+    }
+    if (!hasStreetNumber(address.street)) {
+      setError(checkoutTexts.streetNumberRequired);
       return;
     }
 

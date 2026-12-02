@@ -14,8 +14,8 @@ vi.mock('../utils/api', () => ({
   isLoggedIn: () => true,
   placeOrder: vi.fn()
 }));
-vi.mock('../utils/addresses', () => ({
-  MIN_QUERY_LENGTH: 3,
+vi.mock('../utils/addresses', async (importOriginal) => ({
+  ...(await importOriginal()),
   searchAddresses: vi.fn()
 }));
 

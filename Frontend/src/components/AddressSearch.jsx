@@ -8,16 +8,18 @@ const SEARCH_DELAY_MS = 300;
 
 const filterTexts = {
   da: {
-    addressPlaceholder: 'Skriv fx Bytoften',
+    addressPlaceholder: 'Skriv fx Bytoften 12',
     searching: 'Søger…',
     addressError: 'Adresseforslag kan ikke hentes lige nu.',
-    noAddresses: 'Ingen adresser fundet.'
+    noAddresses: 'Ingen adresser fundet.',
+    numberMissing: 'Adressen mangler et husnummer. Skriv husnummeret efter vejnavnet.'
   },
   en: {
-    addressPlaceholder: 'Type e.g. Bytoften',
+    addressPlaceholder: 'Type e.g. Bytoften 12',
     searching: 'Searching…',
     addressError: 'Address suggestions cannot be loaded right now.',
-    noAddresses: 'No addresses found.'
+    noAddresses: 'No addresses found.',
+    numberMissing: 'The address is missing a street number. Type the number after the street name.'
   }
 };
 
@@ -32,12 +34,14 @@ export default function AddressSearch({
   disabled,
   className
 }) {
-  const [postcodeHint, setPostcodeHint] = useState(null);
   const [suggestions, setSuggestions] = useState([]);
   const [searchState, setSearchState] = useState('idle');
   const [open, setOpen] = useState(false);
+  const [numberMissing, setNumberMissing] = useState(false);
+  const [caret, setCaret] = useState(null);
   const input = useRef(null);
   const texts = useTexts(filterTexts);
+  const errorId = `${id}-error`;
 
   useEffect(() => {
     const trimmed = text.trim();
@@ -49,12 +53,8 @@ export default function AddressSearch({
 
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      const searchText =
-        postcodeHint && !trimmed.includes(postcodeHint.postalCode)
-          ? `${trimmed} ${postcodeHint.postalCode}`
-          : trimmed;
       setSearchState('loading');
-      searchAddresses(searchText, { signal: controller.signal })
+      searchAddresses(trimmed, { signal: controller.signal })
         .then((results) => {
           setSuggestions(results);
           setSearchState('done');
@@ -68,29 +68,33 @@ export default function AddressSearch({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [text, open, postcodeHint]);
+  }, [text, open]);
+
+  useEffect(() => {
+    if (caret === null || !input.current) return;
+    input.current.focus();
+    input.current.setSelectionRange(caret, caret);
+    setCaret(null);
+  }, [caret]);
 
   function handleChange(event) {
-    const value = event.target.value;
-    onTextChange(value);
+    onTextChange(event.target.value);
+    setNumberMissing(false);
     setOpen(true);
-    if (postcodeHint && !value.startsWith(postcodeHint.streetName)) {
-      setPostcodeHint(null);
-    }
   }
 
   function handleSelect(suggestion) {
+    onTextChange(suggestion.label);
+    setSuggestions([]);
+    setOpen(false);
+
     if (!suggestion.hasNumber) {
-      onTextChange(`${suggestion.streetName} `);
-      setPostcodeHint(suggestion);
-      input.current?.focus();
+      setNumberMissing(true);
+      setCaret(suggestion.streetName.length);
       return;
     }
 
-    onTextChange(suggestion.label);
-    setPostcodeHint(null);
-    setSuggestions([]);
-    setOpen(false);
+    setNumberMissing(false);
     onSelect(suggestion);
   }
 
@@ -103,6 +107,8 @@ export default function AddressSearch({
         id={id}
         ref={input}
         aria-label={label ? undefined : ariaLabel}
+        aria-invalid={numberMissing || undefined}
+        aria-describedby={numberMissing ? errorId : undefined}
         autoComplete="off"
         placeholder={placeholder ?? texts.addressPlaceholder}
         value={text}
@@ -110,6 +116,11 @@ export default function AddressSearch({
         onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
         disabled={disabled}
       />
+      {numberMissing && (
+        <p id={errorId} role="alert" className={styles.error}>
+          {texts.numberMissing}
+        </p>
+      )}
       {showList && (
         <ul role="listbox" className={styles.suggestions}>
           {searchState === 'loading' && suggestions.length === 0 && (

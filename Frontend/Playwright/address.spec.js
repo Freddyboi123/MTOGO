@@ -50,9 +50,11 @@ test('typing a street suggests addresses and the chosen one is saved and shown a
     await page.getByLabel('Adresse').fill('Bytoften');
     await page.getByRole('option', { name: 'Bytoften, 2650 Hvidovre' }).click();
 
-    // A street alone has no number yet, so the customer keeps typing and gets numbers back.
-    await expect(page.getByLabel('Adresse')).toHaveValue('Bytoften ');
-    await page.getByLabel('Adresse').fill('Bytoften 1');
+    await expect(page.getByLabel('Adresse')).toHaveValue('Bytoften, 2650 Hvidovre');
+    await expect(page.getByText('Adressen mangler et husnummer. Skriv husnummeret efter vejnavnet.')).toBeVisible();
+    await page.keyboard.type(' 1');
+    await expect(page.getByLabel('Adresse')).toHaveValue('Bytoften 1, 2650 Hvidovre');
+    await expect(page.getByText('Adressen mangler et husnummer.', { exact: false })).toHaveCount(0);
     await expect(page.getByRole('option', { name: 'Bytoften 12, 2650 Hvidovre' })).toBeVisible();
     await page.getByRole('option', { name: 'Bytoften 1, 2650 Hvidovre' }).click();
 
@@ -90,6 +92,21 @@ test('saving without choosing an address asks the customer to search for one', a
 
   await page.getByRole('button', { name: 'Gem leveringsadresse' }).click();
 
+  await expect(page.getByText('Søg efter din adresse, og vælg et af forslagene.').last()).toBeVisible();
+});
+
+test('a street without a number cannot be saved', async ({ page }) => {
+  await mockAddressService(page);
+  await openDeliveryAddress(page);
+
+  await page.getByLabel('Adresse').fill('Bytoften');
+  await page.getByRole('option', { name: 'Bytoften, 2650 Hvidovre' }).click();
+  await expect(page.getByText('Adressen mangler et husnummer. Skriv husnummeret efter vejnavnet.')).toBeVisible();
+  await expect(page.getByLabel('Postnummer')).toHaveValue('');
+
+  await page.getByRole('button', { name: 'Gem leveringsadresse' }).click();
+
+  await expect(page.getByText('Din leveringsadresse er gemt.')).toHaveCount(0);
   await expect(page.getByText('Søg efter din adresse, og vælg et af forslagene.').last()).toBeVisible();
 });
 
