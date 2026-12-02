@@ -33,6 +33,8 @@ import java.util.UUID;
 public class OrderService {
 
     private static final BigDecimal VAT_FACTOR = new BigDecimal("1.25");
+    private static final String POSTCODE_PATTERN = "\\d{4}";
+    private static final String HOUSE_NUMBER_PATTERN = ".*\\s\\d+.*";
     private static final Map<OrderStatus, Set<OrderStatus>> RESTAURANT_STEPS = Map.of(
             OrderStatus.PREPARING, Set.of(OrderStatus.RECEIVED, OrderStatus.ACCEPTED),
             OrderStatus.READY_FOR_PICKUP, Set.of(OrderStatus.PREPARING)
@@ -83,6 +85,13 @@ public class OrderService {
         ErrorHandler.tryString(dto.getPostalCode(), Notifications.ORDER_ADDRESS_REQUIRED.getDisplayName());
         ErrorHandler.tryString(dto.getCity(), Notifications.ORDER_ADDRESS_REQUIRED.getDisplayName());
         ErrorHandler.tryList(dto.getLines(), Notifications.ORDER_LINES_REQUIRED.getDisplayName());
+
+        if (!dto.getPostalCode().trim().matches(POSTCODE_PATTERN)) {
+            throw new ApiException(400, Notifications.PROFILE_POSTCODE_INVALID.getDisplayName());
+        }
+        if (!dto.getStreet().trim().matches(HOUSE_NUMBER_PATTERN)) {
+            throw new ApiException(400, Notifications.ORDER_HOUSE_NUMBER_REQUIRED.getDisplayName());
+        }
 
         List<OrderLine> lines = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;

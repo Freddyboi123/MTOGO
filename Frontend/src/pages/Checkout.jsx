@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
+import AddressSearch from '../components/AddressSearch';
 import cx from '../utils/cx';
 import ui from '../styles/shared.module.css';
 import styles from './Checkout.module.css';
-import { isLoggedIn, placeOrder } from '../utils/api';
+import { getProfile, isLoggedIn, placeOrder } from '../utils/api';
 import useBasket from '../basket/useBasket';
 import useTexts from '../language/useTexts';
 
@@ -19,6 +20,9 @@ const checkoutTranslations = {
     street: 'Adresse',
     postalCode: 'Postnummer',
     city: 'By',
+    addressHint: 'Søg efter adressen, og vælg et forslag med husnummer.',
+    savedAddressNote: 'Vi har udfyldt din gemte adresse. Søg efter en anden adresse, hvis maden skal leveres et andet sted.',
+    useSavedAddress: 'Brug min gemte adresse',
     paymentTitle: '02  Betaling',
     paymentNote: 'Betalingen er simuleret i denne version.',
     summaryTitle: 'Din bestilling',
@@ -32,7 +36,7 @@ const checkoutTranslations = {
     loginRequired: 'Du skal være logget ind for at bestille.',
     login: 'Log ind',
     signUp: 'Opret konto',
-    addressRequired: 'Udfyld adresse, postnummer og by.',
+    addressRequired: 'Vælg en adresse med husnummer fra forslagene.',
     paymentFailed: 'Betalingen blev afvist. Der er ikke oprettet nogen ordre.',
     failed: 'Ordren kunne ikke oprettes. Prøv igen om lidt.',
     confirmedTitle: 'Tak for din bestilling.',
@@ -51,6 +55,9 @@ const checkoutTranslations = {
     street: 'Address',
     postalCode: 'Postcode',
     city: 'City',
+    addressHint: 'Search for the address, and pick a suggestion with a house number.',
+    savedAddressNote: 'We have filled in your saved address. Search for another address if the food should be delivered somewhere else.',
+    useSavedAddress: 'Use my saved address',
     paymentTitle: '02  Payment',
     paymentNote: 'The payment is simulated in this version.',
     summaryTitle: 'Your order',
@@ -64,7 +71,7 @@ const checkoutTranslations = {
     loginRequired: 'You must be logged in to order.',
     login: 'Log in',
     signUp: 'Sign up',
-    addressRequired: 'Fill in address, postcode and city.',
+    addressRequired: 'Pick an address with a house number from the suggestions.',
     paymentFailed: 'The payment was declined. No order has been created.',
     failed: 'The order could not be created. Please try again shortly.',
     confirmedTitle: 'Thank you for your order.',
@@ -85,6 +92,12 @@ function formatPrice(price) {
   return `${Number(price).toLocaleString('da-DK', { maximumFractionDigits: 2 })} kr.`;
 }
 
+const emptyAddress = { street: '', postalCode: '', city: '' };
+
+function addressLabel(address) {
+  return address.street ? `${address.street}, ${address.postalCode} ${address.city}` : '';
+}
+
 function errorMessage(error, checkoutTexts) {
   if (error.status === 402) return checkoutTexts.paymentFailed;
   if (error.status === 401 || error.status === 403) return checkoutTexts.loginRequired;
@@ -95,19 +108,53 @@ function errorMessage(error, checkoutTexts) {
 export default function Checkout() {
   const { basket, total, clear } = useBasket();
   const [method, setMethod] = useState(paymentMethods[0].id);
-  const [address, setAddress] = useState({ street: '', postalCode: '', city: '' });
+  const [address, setAddress] = useState(emptyAddress);
+  const [savedAddress, setSavedAddress] = useState(null);
+  const [query, setQuery] = useState('');
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const loggedIn = isLoggedIn();
   const checkoutTexts = useTexts(checkoutTranslations);
 
-  function updateAddress(field, value) {
-    setAddress((current) => ({ ...current, [field]: value }));
+  useEffect(() => {
+    if (!loggedIn) return;
+    getProfile()
+      .then((res) => {
+        const user = res.data ?? {};
+        if (!user.street || !user.postalCode || !user.city) return;
+        const saved = { street: user.street, postalCode: user.postalCode, city: user.city };
+        setSavedAddress(saved);
+        setAddress(saved);
+        setQuery(addressLabel(saved));
+      })
+      .catch(() => {});
+  }, [loggedIn]);
+
+  function changeQuery(text) {
+    setQuery(text);
+    setAddress(emptyAddress);
   }
 
+  function selectAddress(suggestion) {
+    setAddress({ street: suggestion.street, postalCode: suggestion.postalCode, city: suggestion.city });
+    setError(null);
+  }
+
+  function restoreSaved() {
+    setAddress(savedAddress);
+    setQuery(addressLabel(savedAddress));
+    setError(null);
+  }
+
+  const usingSaved =
+    savedAddress !== null &&
+    address.street === savedAddress.street &&
+    address.postalCode === savedAddress.postalCode &&
+    address.city === savedAddress.city;
+
   function submit() {
-    if (!address.street.trim() || !address.postalCode.trim() || !address.city.trim()) {
+    if (!address.street || !address.postalCode || !address.city) {
       setError(checkoutTexts.addressRequired);
       return;
     }
@@ -204,33 +251,32 @@ export default function Checkout() {
 
           <div className={ui.block}>
             <h2>{checkoutTexts.deliveryTitle}</h2>
+            <p className={ui.fieldHint}>
+              {usingSaved ? checkoutTexts.savedAddressNote : checkoutTexts.addressHint}
+            </p>
             <div className={ui.stack}>
-              <div className={ui.field}>
-                <label htmlFor="checkout-street">{checkoutTexts.street}</label>
-                <input
-                  id="checkout-street"
-                  value={address.street}
-                  onChange={(e) => updateAddress('street', e.target.value)}
-                />
-              </div>
+              <AddressSearch
+                id="checkout-street"
+                label={checkoutTexts.street}
+                text={query}
+                onTextChange={changeQuery}
+                onSelect={selectAddress}
+              />
               <div className={ui.fieldRow}>
                 <div className={ui.field}>
                   <label htmlFor="checkout-postal">{checkoutTexts.postalCode}</label>
-                  <input
-                    id="checkout-postal"
-                    value={address.postalCode}
-                    onChange={(e) => updateAddress('postalCode', e.target.value)}
-                  />
+                  <input id="checkout-postal" value={address.postalCode} readOnly />
                 </div>
                 <div className={ui.field}>
                   <label htmlFor="checkout-city">{checkoutTexts.city}</label>
-                  <input
-                    id="checkout-city"
-                    value={address.city}
-                    onChange={(e) => updateAddress('city', e.target.value)}
-                  />
+                  <input id="checkout-city" value={address.city} readOnly />
                 </div>
               </div>
+              {savedAddress && !usingSaved && (
+                <button type="button" className={cx(ui.btn, ui.btnOutline)} onClick={restoreSaved}>
+                  {checkoutTexts.useSavedAddress}
+                </button>
+              )}
             </div>
           </div>
 

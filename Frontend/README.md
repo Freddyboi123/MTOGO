@@ -21,7 +21,7 @@ The app runs on http://localhost:5173
 | `/` | Landing page |
 | `/restauranter` | Restaurant overview, loaded from the API (flag `restaurantOverview`) |
 | `/restaurant/:id` | Restaurant page with the menu from the API, split into categories (flag `restaurantOverview`). The basket is still template data |
-| `/betaling` | Checkout |
+| `/betaling` | Checkout. The customer's saved address is filled in. Another address must be picked from the address suggestions and have a house number |
 | `/login` | Log in |
 | `/opret-konto` | Sign up |
 | `/glemt-adgangskode` | Forgot password |
