@@ -51,3 +51,56 @@ test('the restaurant marks an item as sold out and the customer sees it', async 
   await menuRow(page, 'Pepperoni').getByRole('button', { name: 'Gør aktiv' }).click();
   await expect(menuRow(page, 'Pepperoni')).toContainText('Aktiv');
 });
+
+async function tokenFor(request, email, password) {
+  const login = await request.post(`${API}/users/auth/login`, { data: { email, password } });
+  await expect(login).toBeOK();
+  return (await login.json()).token;
+}
+
+test('the restaurant deletes an item, customers no longer see it and old orders keep it', async ({ page, request }) => {
+  const id = await restaurantId(page, 'Mamma Mia Pizza');
+  const itemName = `Slettes ${Date.now()}`;
+  const ownerHeaders = { Authorization: `Bearer ${await tokenFor(request, OWNER.email, OWNER.password)}` };
+
+  const menu = await (await request.get(`${API}/restaurant/menu/${id}`)).json();
+  const created = await request.post(`${API}/category/${menu.data[0].id}/items`, {
+    headers: ownerHeaders,
+    data: { name: itemName, price: 42 }
+  });
+  await expect(created).toBeOK();
+  const item = (await created.json()).data;
+
+  const customer = (await (await request.post(`${API}/test-fixtures/user`)).json()).email;
+  const customerHeaders = { Authorization: `Bearer ${await tokenFor(request, customer, OWNER.password)}` };
+  const order = await request.post(`${API}/orders`, {
+    headers: customerHeaders,
+    data: {
+      restaurantId: id,
+      street: 'Slettevej 1',
+      postalCode: '2200',
+      city: 'København N',
+      lines: [{ menuItemId: item.id, quantity: 2 }]
+    }
+  });
+  await expect(order).toBeOK();
+
+  await logIn(page);
+  await page.goto(`/restaurantpanel/${id}/menu`);
+  const menuSection = page.locator('#menu');
+  await menuSection.getByRole('row', { name: new RegExp(itemName) }).getByRole('button', { name: 'Slet' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Tidligere ordrer med varen bliver ikke ændret.');
+  await page.getByRole('dialog').getByRole('button', { name: 'Slet vare' }).click();
+
+  await expect(page.getByText(`${itemName} er slettet`)).toBeVisible();
+  await expect(menuSection.getByRole('row', { name: new RegExp(itemName) })).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: `2 × ${itemName}` })).toBeVisible();
+
+  await page.goto(`/restaurant/${id}`);
+  await expect(menuCard(page, 'Quattro Formaggi')).toBeVisible();
+  await expect(menuCard(page, itemName)).toHaveCount(0);
+
+  const mine = await request.get(`${API}/orders/mine`, { headers: customerHeaders });
+  const [saved] = (await mine.json()).data;
+  expect(saved.lines).toEqual([expect.objectContaining({ itemName, unitPrice: 42, quantity: 2, menuItemId: null })]);
+});

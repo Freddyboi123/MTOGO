@@ -161,6 +161,12 @@
   gap: 12px;
 }
 
+.confirmText {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 .hours {
   margin-top: 24px;
 }
