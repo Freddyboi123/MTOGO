@@ -4,6 +4,7 @@ import app.configs.TestHibernateConfig;
 import app.daos.FeedbackDAO;
 import app.daos.OrderDAO;
 import app.dtos.FeedbackDTO;
+import app.dtos.RestaurantRatingDTO;
 import app.entities.Delivery;
 import app.entities.DeliveryAgent;
 import app.entities.Feedback;
@@ -26,7 +27,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -346,5 +351,128 @@ class FeedbackServiceTest {
         Feedback feedback = withBonusFlag().rateOrder(customer.getId(), order.getId(), ratings(5, 5, 5));
 
         assertNotNull(feedback.getId());
+    }
+
+    // ________________________________________________________
+
+    private Restaurant createRestaurant(boolean active) {
+        em.getTransaction().begin();
+        Restaurant other = Restaurant.builder().name("Other " + UUID.randomUUID()).owner(createUser()).active(active).build();
+        em.persist(other);
+        em.getTransaction().commit();
+        return other;
+    }
+
+    // ________________________________________________________
+
+    private void addRating(Restaurant ratedRestaurant, int food, int overall, int agentRating, String comment, LocalDateTime createdAt) {
+        em.getTransaction().begin();
+        Order order = Order.builder().customer(customer).restaurant(ratedRestaurant).status(OrderStatus.DELIVERED).build();
+        order.setFeedback(Feedback.builder()
+            .foodRating(food).overallRating(overall).agentRating(agentRating)
+            .comment(comment).createdAt(createdAt).build());
+        em.persist(order);
+        em.getTransaction().commit();
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void theRestaurantRatingIsTheAverageOfEachOfTheThreeRatings() {
+        LocalDateTime now = LocalDateTime.now();
+        addRating(restaurant, 5, 4, 3, "Great", now);
+        addRating(restaurant, 4, 4, 2, null, now);
+        addRating(restaurant, 4, 3, 2, null, now);
+
+        RestaurantRatingDTO rating = feedbackService.getRestaurantRating(restaurant.getId());
+
+        assertEquals(restaurant.getId(), rating.getRestaurantId());
+        assertEquals(3, rating.getRatingCount());
+        assertEquals(4.3, rating.getAverageFoodRating());
+        assertEquals(3.7, rating.getAverageOverallRating());
+        assertEquals(2.3, rating.getAverageAgentRating());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aRestaurantWithoutRatingsHasACountOfZeroAndNoAverages() {
+        RestaurantRatingDTO rating = feedbackService.getRestaurantRating(restaurant.getId());
+
+        assertEquals(restaurant.getId(), rating.getRestaurantId());
+        assertEquals(0, rating.getRatingCount());
+        assertNull(rating.getAverageFoodRating());
+        assertNull(rating.getAverageOverallRating());
+        assertNull(rating.getAverageAgentRating());
+        assertTrue(rating.getLatestComments().isEmpty());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void onlyRatingsWithACommentAreShownAsCommentsNewestFirstAndWithoutTheOrder() {
+        LocalDateTime now = LocalDateTime.now();
+        addRating(restaurant, 5, 5, 5, "Oldest", now.minusDays(2));
+        addRating(restaurant, 3, 3, 3, null, now.minusDays(1));
+        addRating(restaurant, 4, 4, 4, "Newest", now);
+
+        List<FeedbackDTO> comments = feedbackService.getRestaurantRating(restaurant.getId()).getLatestComments();
+
+        assertEquals(List.of("Newest", "Oldest"), comments.stream().map(FeedbackDTO::getComment).toList());
+        assertEquals(4, comments.getFirst().getFoodRating());
+        assertNotNull(comments.getFirst().getCreatedAt());
+        assertNull(comments.getFirst().getOrderId());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void atMostTheTenLatestCommentsAreShown() {
+        LocalDateTime now = LocalDateTime.now();
+        for (int i = 0; i < 12; i++) {
+            addRating(restaurant, 4, 4, 4, "Comment " + i, now.minusMinutes(i));
+        }
+
+        List<FeedbackDTO> comments = feedbackService.getRestaurantRating(restaurant.getId()).getLatestComments();
+
+        assertEquals(10, comments.size());
+        assertEquals("Comment 0", comments.getFirst().getComment());
+        assertEquals("Comment 9", comments.getLast().getComment());
+        assertEquals(12, feedbackService.getRestaurantRating(restaurant.getId()).getRatingCount());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void theRatingListHasOneEntryPerRatedVisibleRestaurant() {
+        Restaurant other = createRestaurant(true);
+        Restaurant hidden = createRestaurant(false);
+        createRestaurant(true);
+        LocalDateTime now = LocalDateTime.now();
+        addRating(restaurant, 5, 5, 5, null, now);
+        addRating(restaurant, 3, 4, 5, null, now);
+        addRating(other, 2, 2, 2, null, now);
+        addRating(hidden, 1, 1, 1, null, now);
+
+        Map<UUID, RestaurantRatingDTO> ratings = feedbackService.getRestaurantRatings().stream()
+            .collect(Collectors.toMap(RestaurantRatingDTO::getRestaurantId, rating -> rating));
+
+        assertEquals(Set.of(restaurant.getId(), other.getId()), ratings.keySet());
+        assertEquals(2, ratings.get(restaurant.getId()).getRatingCount());
+        assertEquals(4.5, ratings.get(restaurant.getId()).getAverageOverallRating());
+        assertEquals(2.0, ratings.get(other.getId()).getAverageFoodRating());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aHiddenRestaurantShowsNoRatingsOrComments() {
+        Restaurant hidden = createRestaurant(false);
+        addRating(hidden, 1, 1, 1, "Not shown", LocalDateTime.now());
+
+        RestaurantRatingDTO rating = feedbackService.getRestaurantRating(hidden.getId());
+
+        assertEquals(0, rating.getRatingCount());
+        assertTrue(rating.getLatestComments().isEmpty());
     }
 }

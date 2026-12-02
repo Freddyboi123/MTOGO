@@ -8,9 +8,11 @@ import ui from '../../styles/shared.module.css';
 import styles from './Restaurants.module.css';
 import useLanguage from '../../language/useLanguage';
 import { pickTexts } from '../../language/languages';
-import { fetchRestaurants } from '../../utils/api';
+import { fetchRestaurantRatings, fetchRestaurants } from '../../utils/api';
 import restaurantImage from '../../utils/restaurantImage';
 import { cuisineLabel } from '../../components/RestaurantFilters';
+import { formatRating } from '../../components/RatingStars';
+import useFeatureFlag from '../../featureFlags/useFeatureFlag';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -26,7 +28,10 @@ const restaurantListTexts = {
     outOfReach: 'Der er ingen restauranter inden for rækkevidde af din adresse.',
     noMatch: 'Ingen restauranter matcher dit valg.',
     empty: 'Der er ingen restauranter endnu.',
-    away: 'km væk'
+    away: 'km væk',
+    rating: 'bedømmelse',
+    ratings: 'bedømmelser',
+    noRatings: 'Ingen bedømmelser endnu'
   },
   en: {
     eyebrow: 'All restaurants',
@@ -39,7 +44,10 @@ const restaurantListTexts = {
     outOfReach: 'There are no restaurants within reach of your address.',
     noMatch: 'No restaurants match your choice.',
     empty: 'There are no restaurants yet.',
-    away: 'km away'
+    away: 'km away',
+    rating: 'rating',
+    ratings: 'ratings',
+    noRatings: 'No ratings yet'
   }
 };
 
@@ -52,6 +60,9 @@ export default function Restaurants() {
   const [query, setQuery] = useState('');
   const [restaurants, setRestaurants] = useState([]);
   const [status, setStatus] = useState('loading');
+  const [ratings, setRatings] = useState(null);
+  const ratingsEnabled = useFeatureFlag('ratings');
+  const showRatings = ratingsEnabled && ratings !== null;
   const cuisine = searchParams.get('cuisine') ?? '';
   const near = location.state?.near ?? null;
 
@@ -72,6 +83,21 @@ export default function Restaurants() {
       clearTimeout(timer);
     };
   }, [cuisine, query, near?.latitude, near?.longitude]);
+
+  // The list still shows without ratings if they can not be fetched
+  useEffect(() => {
+    if (!ratingsEnabled) return;
+    let cancelled = false;
+    fetchRestaurantRatings()
+      .then((list) => {
+        if (cancelled) return;
+        setRatings(Object.fromEntries(list.map((rating) => [rating.restaurantId, rating])));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [ratingsEnabled]);
 
   function handleCuisineChange(value) {
     setSearchParams(value ? { cuisine: value } : {}, { replace: true, state: location.state });
@@ -143,6 +169,19 @@ export default function Restaurants() {
                     )}
                     {restaurant.description && (
                       <p className={styles.cardDescription}>{restaurant.description}</p>
+                    )}
+                    {showRatings && ratings[restaurant.id] && (
+                      <p className={styles.cardRating}>
+                        <span className={styles.cardRatingStar} aria-hidden="true">★</span>
+                        <span>{formatRating(ratings[restaurant.id].averageOverallRating, language)}</span>
+                        <span className={styles.cardRatingCount}>
+                          ({ratings[restaurant.id].ratingCount}{' '}
+                          {ratings[restaurant.id].ratingCount === 1 ? texts.rating : texts.ratings})
+                        </span>
+                      </p>
+                    )}
+                    {showRatings && !ratings[restaurant.id] && (
+                      <p className={cx(styles.cardRating, styles.cardRatingNone)}>{texts.noRatings}</p>
                     )}
                     {restaurant.city && <p className={styles.cardCity}>{restaurant.city}</p>}
                     {restaurant.distanceKm != null && (

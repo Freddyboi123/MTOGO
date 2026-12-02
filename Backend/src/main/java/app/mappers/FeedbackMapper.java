@@ -1,8 +1,11 @@
 package app.mappers;
 
 import app.dtos.FeedbackDTO;
+import app.dtos.RestaurantRatingDTO;
 import app.entities.Feedback;
 import app.mappers.generic.IMapper;
+
+import java.util.UUID;
 
 public class FeedbackMapper implements IMapper<Feedback, FeedbackDTO> {
 
@@ -28,5 +31,38 @@ public class FeedbackMapper implements IMapper<Feedback, FeedbackDTO> {
             .comment(entity.getComment())
             .createdAt(entity.getCreatedAt())
             .build();
+    }
+
+    // ________________________________________________________
+
+    // Shown to other customers, so the order is left out
+    public FeedbackDTO toPublicDTO(Feedback entity) {
+        return FeedbackDTO.builder()
+            .foodRating(entity.getFoodRating())
+            .overallRating(entity.getOverallRating())
+            .agentRating(entity.getAgentRating())
+            .comment(entity.getComment())
+            .createdAt(entity.getCreatedAt())
+            .build();
+    }
+
+    // ________________________________________________________
+
+    // The row comes from FeedbackDAO: restaurant id, count and the three averages
+    public RestaurantRatingDTO toRatingDTO(Object[] row) {
+        return RestaurantRatingDTO.builder()
+            .restaurantId((UUID) row[0])
+            .ratingCount(((Number) row[1]).longValue())
+            .averageFoodRating(roundAverage(row[2]))
+            .averageOverallRating(roundAverage(row[3]))
+            .averageAgentRating(roundAverage(row[4]))
+            .build();
+    }
+
+    // ________________________________________________________
+
+    private static Double roundAverage(Object average) {
+        if (average == null) return null;
+        return Math.round(((Number) average).doubleValue() * 10) / 10.0;
     }
 }
