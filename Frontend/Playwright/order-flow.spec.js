@@ -147,7 +147,8 @@ test('a typed address without a house number cannot be ordered to', async ({ pag
   await fillBasket(page, id);
   await page.getByLabel('Adresse', { exact: true }).fill('Husnummervej');
   await page.getByRole('option', { name: 'Husnummervej, 2200 København N' }).click();
-  await expect(page.getByLabel('Adresse', { exact: true })).toHaveValue('Husnummervej ');
+  await expect(page.getByLabel('Adresse', { exact: true })).toHaveValue('Husnummervej, 2200 København N');
+  await expect(page.getByText('Adressen mangler et husnummer. Skriv husnummeret efter vejnavnet.')).toBeVisible();
   await expect(page.getByLabel('Postnummer', { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: /Betal og bestil/ }).click();
 
