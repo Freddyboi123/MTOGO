@@ -45,6 +45,7 @@ class DeliveryStatusServiceTest {
 
     @BeforeEach
     void setUp() {
+        System.setProperty(MailService.MAIL_DISABLED_PROPERTY, "true");
         emf = TestHibernateConfig.getTestEmf();
         em = emf.createEntityManager();
         service = new DeliveryAssignmentService(em);
@@ -78,6 +79,7 @@ class DeliveryStatusServiceTest {
 
     @AfterEach
     void tearDown() {
+        System.clearProperty(MailService.MAIL_DISABLED_PROPERTY);
         if (em != null && em.isOpen()) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             em.close();

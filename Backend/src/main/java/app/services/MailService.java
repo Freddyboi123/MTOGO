@@ -5,6 +5,7 @@ import app.entities.RestaurantApplication;
 import app.entities.User;
 import app.enums.ApplicationStatus;
 import app.enums.Notifications;
+import app.enums.OrderStatus;
 import app.exceptions.ApiException;
 import app.utils.ErrorHandler;
 import app.utils.Utils;
@@ -18,6 +19,8 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
 
@@ -28,6 +31,7 @@ public class MailService {
     private static final String DEFAULT_COMPANY_NAME = "MTOGO";
     private static final String DEV_FRONTEND_URL = "http://localhost:5173";
     private static final Logger logger = LoggerFactory.getLogger(MailService.class);
+    private static final DateTimeFormatter CLOCK_TIME = DateTimeFormatter.ofPattern("HH:mm");
 
 
     private final UnaryOperator<String> config;
@@ -278,6 +282,80 @@ public class MailService {
 
     // ________________________________________________________
 
+    public MailResult sendDeliveryUpdateEmail(DeliveryUpdate update) {
+        String companyName = getCompanyName();
+        String subjectDa;
+        String subjectEn;
+        String statusDa;
+        String statusEn;
+        String expected = update.expectedDeliveryAt() == null ? null : update.expectedDeliveryAt().format(CLOCK_TIME);
+
+        switch (update.status()) {
+            case OUT_FOR_DELIVERY -> {
+                subjectDa = "Din ordre er på vej";
+                subjectEn = "Your order is on its way";
+                statusDa = "Chaufføren har hentet din ordre hos " + update.restaurantName() + ", og den er nu på vej til dig."
+                        + (expected == null ? "" : "\nForventet levering omkring kl. " + expected + ".");
+                statusEn = "The courier has picked up your order from " + update.restaurantName() + ", and it is now on its way to you."
+                        + (expected == null ? "" : "\nExpected delivery around " + expected + ".");
+            }
+            case DELIVERED -> {
+                subjectDa = "Din ordre er leveret";
+                subjectEn = "Your order has been delivered";
+                statusDa = "Din ordre fra " + update.restaurantName() + " er nu leveret. Velbekomme!";
+                statusEn = "Your order from " + update.restaurantName() + " has been delivered. Enjoy your meal!";
+            }
+            default -> {
+                return new MailResult(false, "No mail for status " + update.status());
+            }
+        }
+
+        String link = getFrontendUrl() + "/min-profil";
+        String subject = String.format("%s: %s / %s", companyName, subjectDa, subjectEn);
+        String body = String.format("""
+            Hej %1$s %2$s,
+
+            %3$s
+
+            Ordrenummer: #%4$s
+            Leveringsadresse: %5$s
+
+            Du kan følge dine ordrer under Ordrehistorik på din profil:
+            %6$s
+
+            Venlig hilsen
+            %7$s
+
+            ----------------------------------------
+
+            Hi %1$s %2$s,
+
+            %8$s
+
+            Order number: #%4$s
+            Delivery address: %5$s
+
+            You can follow your orders under Order history on your profile:
+            %6$s
+
+            Kind regards
+            %7$s
+            """,
+            update.firstname(),
+            update.lastname(),
+            statusDa,
+            update.orderNumber(),
+            update.deliveryAddress(),
+            link,
+            companyName,
+            statusEn
+        );
+
+        return send(update.email(), subject, body);
+    }
+
+    // ________________________________________________________
+
     private String getBackendUrl() {
         if (isDeployed()) {
             return getRequired("BACKEND_URL").replaceAll("/+$", "");
@@ -386,4 +464,15 @@ public class MailService {
     // ________________________________________________________
 
     public record MailResult(boolean sent, String message) {}
+
+    public record DeliveryUpdate(
+        String email,
+        String firstname,
+        String lastname,
+        String restaurantName,
+        String orderNumber,
+        String deliveryAddress,
+        OrderStatus status,
+        LocalDateTime expectedDeliveryAt
+    ) {}
 }
