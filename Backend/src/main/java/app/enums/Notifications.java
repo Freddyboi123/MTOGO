@@ -74,7 +74,7 @@ public enum Notifications {
     ORDER_NOT_FOUND("The order was not found"),
     ORDER_RESTAURANT_REQUIRED("You must choose a restaurant for the order"),
     ORDER_ADDRESS_REQUIRED("You must enter a delivery address with street, postal code and city"),
-    ORDER_HOUSE_NUMBER_REQUIRED("The delivery address must have a house number"),
+    ORDER_STREET_NUMBER_REQUIRED("The delivery address must have a street number"),
     ORDER_LINES_REQUIRED("The basket is empty"),
     ORDER_QUANTITY_INVALID("The quantity must be at least 1"),
     ORDER_ONE_RESTAURANT("All items in an order must be from the same restaurant"),

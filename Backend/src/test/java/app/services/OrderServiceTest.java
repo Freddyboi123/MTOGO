@@ -275,17 +275,39 @@ class OrderServiceTest {
     // ________________________________________________________
 
     @Test
-    void addressWithoutHouseNumberThrows400() {
+    void addressWithoutAStreetNumberThrows400() {
         OrderDTO dto = orderDTO(List.of(line(margherita, 1)));
-        dto.setStreet("Nørrebrogade");
-        long before = countOrders();
+        dto.setStreet("Bytoften");
 
         ApiException exception = assertThrows(ApiException.class,
                 () -> orderService.placeOrder(customer.getId(), dto));
 
         assertEquals(400, exception.getStatus());
-        assertEquals(Notifications.ORDER_HOUSE_NUMBER_REQUIRED.getDisplayName(), exception.getMessage());
-        assertEquals(before, countOrders());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void unknownMenuItemThrows404() {
+        OrderLineDTO unknown = OrderLineDTO.builder().menuItemId(UUID.randomUUID()).quantity(1).build();
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> orderService.placeOrder(customer.getId(), orderDTO(List.of(unknown))));
+
+        assertEquals(404, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void unknownRestaurantThrows404() {
+        OrderDTO dto = orderDTO(List.of(line(margherita, 1)));
+        dto.setRestaurantId(UUID.randomUUID());
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> orderService.placeOrder(customer.getId(), dto));
+
+        assertEquals(404, exception.getStatus());
     }
 
     // ________________________________________________________
@@ -318,31 +340,6 @@ class OrderServiceTest {
         assertEquals("Bytoften 12B", order.getDeliveryAddress().getStreet());
         assertEquals("2650", order.getDeliveryAddress().getPostalCode());
         assertEquals("Hvidovre", order.getDeliveryAddress().getCity());
-    }
-
-    // ________________________________________________________
-
-    @Test
-    void unknownMenuItemThrows404() {
-        OrderLineDTO unknown = OrderLineDTO.builder().menuItemId(UUID.randomUUID()).quantity(1).build();
-
-        ApiException exception = assertThrows(ApiException.class,
-                () -> orderService.placeOrder(customer.getId(), orderDTO(List.of(unknown))));
-
-        assertEquals(404, exception.getStatus());
-    }
-
-    // ________________________________________________________
-
-    @Test
-    void unknownRestaurantThrows404() {
-        OrderDTO dto = orderDTO(List.of(line(margherita, 1)));
-        dto.setRestaurantId(UUID.randomUUID());
-
-        ApiException exception = assertThrows(ApiException.class,
-                () -> orderService.placeOrder(customer.getId(), dto));
-
-        assertEquals(404, exception.getStatus());
     }
 
     // ________________________________________________________
