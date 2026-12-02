@@ -35,6 +35,7 @@ class RestaurantControllerTest {
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String PASSWORD = "Password123!";
+    private static final String[] TOKEN_SETTINGS = {"ISSUER", "TOKEN_EXPIRE_TIME", "SECRET_KEY"};
 
     private static EntityManagerFactory emf;
     private static Setup setup;
@@ -49,6 +50,9 @@ class RestaurantControllerTest {
 
     @BeforeAll
     static void startServer() {
+        System.setProperty("ISSUER", "MTOGO");
+        System.setProperty("TOKEN_EXPIRE_TIME", "3600000");
+        System.setProperty("SECRET_KEY", "test-secret-key-that-is-only-used-in-the-tests");
         emf = TestHibernateConfig.getTestEmf();
         EntityManager em = emf.createEntityManager();
 
@@ -65,6 +69,9 @@ class RestaurantControllerTest {
     static void stopServer() {
         setup.endSession();
         emf.close();
+        for (String setting : TOKEN_SETTINGS) {
+            System.clearProperty(setting);
+        }
     }
 
     // ________________________________________________________
