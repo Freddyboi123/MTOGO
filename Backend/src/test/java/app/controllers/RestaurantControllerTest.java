@@ -7,6 +7,7 @@ import app.entities.Restaurant;
 import app.entities.User;
 import app.enums.Role;
 import app.server.Setup;
+import app.services.PasswordService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -23,6 +24,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -32,12 +34,16 @@ class RestaurantControllerTest {
 
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String PASSWORD = "Password123!";
 
     private static EntityManagerFactory emf;
     private static Setup setup;
     private static String baseUrl;
 
     private static Restaurant activeRestaurant;
+    private static String ownerEmail;
+    private static String otherOwnerEmail;
+    private static String customerEmail;
 
     // ________________________________________________________
 
@@ -66,11 +72,17 @@ class RestaurantControllerTest {
     private static void seed(EntityManager em) {
         em.getTransaction().begin();
 
-        User owner = User.builder()
-                .email(UUID.randomUUID() + "@test.dk")
-                .roles(Set.of(Role.RESTAURANT_OWNER))
-                .build();
+        User owner = verifiedUser(Role.RESTAURANT_OWNER);
         em.persist(owner);
+        ownerEmail = owner.getEmail();
+
+        User otherOwner = verifiedUser(Role.RESTAURANT_OWNER);
+        em.persist(otherOwner);
+        otherOwnerEmail = otherOwner.getEmail();
+
+        User customer = verifiedUser(Role.CUSTOMER);
+        em.persist(customer);
+        customerEmail = customer.getEmail();
 
         activeRestaurant = Restaurant.builder().name("Burger Barn").description("Smash burgers").owner(owner).build();
 
@@ -81,6 +93,7 @@ class RestaurantControllerTest {
 
         MenuCategory sides = MenuCategory.builder().name("Sides").sortOrder(2).build();
         sides.addItem(MenuItem.builder().name("Fries").price(new BigDecimal("35.00")).build());
+        sides.addItem(MenuItem.builder().name("Onion Rings").price(new BigDecimal("39.00")).build());
         activeRestaurant.addCategory(sides);
 
         em.persist(activeRestaurant);
@@ -88,6 +101,58 @@ class RestaurantControllerTest {
         em.persist(Restaurant.builder().name("Closed Diner").owner(owner).active(false).build());
 
         em.getTransaction().commit();
+    }
+
+    // ________________________________________________________
+
+    private static User verifiedUser(Role role) {
+        return User.builder()
+                .email(UUID.randomUUID() + "@test.dk")
+                .password(PasswordService.hashHelper(PASSWORD))
+                .roles(Set.of(role))
+                .verified(true)
+                .build();
+    }
+
+    // ________________________________________________________
+
+    private static String token(String email) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/users/auth/login"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
+                .build();
+        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode());
+        return JSON.readTree(response.body()).get("token").asText();
+    }
+
+    // ________________________________________________________
+
+    private static HttpResponse<String> deleteItem(UUID itemId, String token) throws IOException, InterruptedException {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + "/menu-item/" + itemId)).DELETE();
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    // ________________________________________________________
+
+    private static UUID itemId(String itemName) throws IOException, InterruptedException {
+        JsonNode menu = JSON.readTree(get("/restaurant/menu/" + activeRestaurant.getId()).body());
+        return UUID.fromString(findItem(menu, itemName).get("id").asText());
+    }
+
+    // ________________________________________________________
+
+    private static boolean menuContains(String itemName) throws IOException, InterruptedException {
+        JsonNode menu = JSON.readTree(get("/restaurant/menu/" + activeRestaurant.getId()).body());
+        for (JsonNode category : menu.get("data")) {
+            if (names(category.get("items")).contains(itemName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ________________________________________________________
@@ -189,5 +254,54 @@ class RestaurantControllerTest {
         HttpResponse<String> response = get("/restaurant/menu/not-a-uuid");
 
         assertEquals(400, response.statusCode());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteMenuItemByOwnerRemovesItFromTheMenu() throws Exception {
+        HttpResponse<String> response = deleteItem(itemId("Onion Rings"), token(ownerEmail));
+
+        assertEquals(200, response.statusCode());
+        assertFalse(menuContains("Onion Rings"));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteMenuItemByOtherOwnerReturns403AndKeepsItem() throws Exception {
+        HttpResponse<String> response = deleteItem(itemId("Fries"), token(otherOwnerEmail));
+
+        assertEquals(403, response.statusCode());
+        assertTrue(menuContains("Fries"));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteMenuItemByCustomerReturns403AndKeepsItem() throws Exception {
+        HttpResponse<String> response = deleteItem(itemId("Fries"), token(customerEmail));
+
+        assertEquals(403, response.statusCode());
+        assertTrue(menuContains("Fries"));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteMenuItemWithoutLoginReturns401() throws Exception {
+        HttpResponse<String> response = deleteItem(itemId("Fries"), null);
+
+        assertEquals(401, response.statusCode());
+        assertTrue(menuContains("Fries"));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteUnknownMenuItemReturns404() throws Exception {
+        HttpResponse<String> response = deleteItem(UUID.randomUUID(), token(ownerEmail));
+
+        assertEquals(404, response.statusCode());
     }
 }

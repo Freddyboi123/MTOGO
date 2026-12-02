@@ -100,6 +100,7 @@ export const addMenuItem = (categoryId, body) =>
   api(`/category/${categoryId}/items`, { method: 'POST', body });
 export const updateMenuItem = (itemId, body) =>
   api(`/menu-item/${itemId}`, { method: 'PUT', body });
+export const deleteMenuItem = (itemId) => api(`/menu-item/${itemId}`, { method: 'DELETE' });
 
 export const getRestaurantApplications = () => api('/restaurant-applications');
 export const getMyRestaurantApplications = () => api('/my-restaurant-applications');

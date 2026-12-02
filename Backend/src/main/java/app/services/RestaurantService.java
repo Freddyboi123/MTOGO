@@ -291,6 +291,20 @@ public class RestaurantService {
 
     // ________________________________________________________
 
+    public MenuItem deleteItem(UUID userId, UUID itemId) {
+        MenuItem item = ErrorHandler.tryEntity(
+            itemDAO.getById(itemId),
+            Notifications.MENU_ITEM_NOT_FOUND.getDisplayName()
+        );
+        checkOwner(item.getCategory().getRestaurant(), userId);
+        checkNotLocked(item.getCategory().getRestaurant());
+
+        itemDAO.deleteKeepingOrders(item);
+        return item;
+    }
+
+    // ________________________________________________________
+
     private void checkPrice(BigDecimal price) {
         if (price == null || price.signum() <= 0) {
             throw new ApiException(400, Notifications.MENU_ITEM_PRICE_INVALID.getDisplayName());

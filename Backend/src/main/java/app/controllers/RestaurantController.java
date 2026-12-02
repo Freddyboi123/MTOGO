@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static io.javalin.apibuilder.ApiBuilder.delete;
 import static io.javalin.apibuilder.ApiBuilder.get;
 import static io.javalin.apibuilder.ApiBuilder.post;
 import static io.javalin.apibuilder.ApiBuilder.put;
@@ -71,6 +72,7 @@ public class RestaurantController extends BaseController<Restaurant, RestaurantD
             post("/restaurant/{id}/categories", controller::addCategory, Role.RESTAURANT_OWNER);
             post("/category/{id}/items", controller::addItem, Role.RESTAURANT_OWNER);
             put("/menu-item/{id}", controller::updateItem, Role.RESTAURANT_OWNER);
+            delete("/menu-item/{id}", controller::deleteItem, Role.RESTAURANT_OWNER);
 
         };
     }
@@ -264,6 +266,18 @@ public class RestaurantController extends BaseController<Restaurant, RestaurantD
         MenuItem item = restaurantService.updateItem(user.getId(), itemId, body);
 
         String message = messageService.buildMessage(Notifications.MENU_ITEM_UPDATED, item.getName());
+        respond(ctx, 200, message, itemMapper.toDTO(item));
+    }
+
+    // ________________________________________________________
+
+    private void deleteItem(Context ctx) {
+        UserDTO user = getUser(ctx);
+        UUID itemId = ErrorHandler.tryParseUUID(ctx.pathParam("id"), Notifications.MENU_ITEM_NOT_FOUND.getDisplayName());
+
+        MenuItem item = restaurantService.deleteItem(user.getId(), itemId);
+
+        String message = messageService.buildMessage(Notifications.MENU_ITEM_DELETED, item.getName());
         respond(ctx, 200, message, itemMapper.toDTO(item));
     }
 
