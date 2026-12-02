@@ -123,7 +123,7 @@ After each deploy the smoke workflow runs a few tests against the deployed backe
 | End to end tests | Playwright in a browser against a backend with test data (`PlaywrightServer`) | `cd Frontend` and `npm run test:e2e` |
 | Smoke tests | Vitest against the deployed backend after each deploy | `cd Frontend` and `npm run test:smoke` |
 
-CI runs the backend and frontend tests and the Playwright tests on every pull request. The backend build fails if line coverage is below the minimum in `Backend/pom.xml` or SpotBugs finds high priority problems.
+CI runs the backend and frontend tests and the Playwright tests on every pull request. The backend build fails if line coverage is below the minimum in `Backend/pom.xml` or SpotBugs, with the FindSecBugs security rules, finds high priority problems. After each deploy an OWASP ZAP baseline scan of the frontend is uploaded as a report, and Dependabot checks the dependencies every week.
 
 To try the app locally without PostgreSQL, the Playwright test server can be started. It uses an in memory database with test data, for example the restaurant owner `owner@mtogo.dk` with the password `Password123!`, and turns mail off.
 

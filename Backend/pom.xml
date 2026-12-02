@@ -21,7 +21,8 @@
         <junit.version>5.13.4</junit.version>
         <jacoco.version>0.8.16</jacoco.version>
         <spotbugs.plugin.version>4.10.5.0</spotbugs.plugin.version>
-        <coverage.line.minimum>0.60</coverage.line.minimum>
+        <findsecbugs.version>1.13.0</findsecbugs.version>
+        <coverage.line.minimum>0.68</coverage.line.minimum>
     </properties>
 
 
@@ -241,7 +242,7 @@
                 </executions>
             </plugin>
 
-            <!-- Static analysis: all findings are reported, build fails on high priority findings -->
+            <!-- Static analysis with security rules (FindSecBugs): all findings are reported, build fails on high priority findings -->
             <plugin>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
@@ -251,6 +252,13 @@
                     <failThreshold>High</failThreshold>
                     <xmlOutput>true</xmlOutput>
                     <excludeFilterFile>spotbugs-exclude.xml</excludeFilterFile>
+                    <plugins>
+                        <plugin>
+                            <groupId>com.h3xstream.findsecbugs</groupId>
+                            <artifactId>findsecbugs-plugin</artifactId>
+                            <version>${findsecbugs.version}</version>
+                        </plugin>
+                    </plugins>
                 </configuration>
                 <executions>
                     <execution>
