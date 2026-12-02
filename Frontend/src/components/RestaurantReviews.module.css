@@ -44,9 +44,19 @@
   font-size: 12px;
 }
 
+.scores > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .scores dt {
   color: var(--muted);
   font-weight: 500;
+}
+
+.scores dd {
+  margin: 0;
 }
 
 .date {
