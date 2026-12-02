@@ -110,3 +110,27 @@
   color: var(--green);
   margin-top: 6px;
 }
+
+.cardRating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 10px;
+}
+
+.cardRatingStar {
+  color: var(--orange);
+}
+
+.cardRatingCount {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.cardRatingNone {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 13px;
+}

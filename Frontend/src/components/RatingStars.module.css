@@ -1,0 +1,14 @@
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.on {
+  color: var(--orange);
+}
+
+.off {
+  color: var(--pale);
+}

@@ -5,7 +5,9 @@ import SiteFooter from '../components/SiteFooter';
 import cx from '../utils/cx';
 import ui from '../styles/shared.module.css';
 import styles from './RestaurantMenu.module.css';
-import { fetchMenu, fetchRestaurant } from '../utils/api';
+import { fetchMenu, fetchRestaurant, fetchRestaurantRating } from '../utils/api';
+import RestaurantRatingSummary from '../components/RestaurantRatingSummary';
+import RestaurantReviews from '../components/RestaurantReviews';
 import useFeatureFlag from '../featureFlags/useFeatureFlag';
 import restaurantImage from '../utils/restaurantImage';
 import useBasket from '../basket/useBasket';
@@ -76,7 +78,9 @@ export default function RestaurantMenu() {
   const [status, setStatus] = useState('loading');
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [pendingItem, setPendingItem] = useState(null);
+  const [rating, setRating] = useState(null);
   const ordering = useFeatureFlag('ordering');
+  const ratingsEnabled = useFeatureFlag('ratings');
   const { basket, total, add, increase, decrease, isOtherRestaurant } = useBasket();
   const restaurantMenu = useTexts(restaurantMenuTexts);
   const basketTexts = useTexts(basketTranslations);
@@ -92,6 +96,19 @@ export default function RestaurantMenu() {
       })
       .catch(() => setStatus('error'));
   }, [id]);
+
+  // Loaded on its own, so the menu still shows if the ratings can not be fetched
+  useEffect(() => {
+    setRating(null);
+    if (!ratingsEnabled) return;
+    let cancelled = false;
+    fetchRestaurantRating(id)
+      .then((data) => !cancelled && setRating(data))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id, ratingsEnabled]);
 
   function handleAdd(item) {
     if (isOtherRestaurant(restaurant.id)) {
@@ -144,6 +161,11 @@ export default function RestaurantMenu() {
               {[address, restaurant.phoneNumber && `${restaurantMenu.phone} ${restaurant.phoneNumber}`].filter(Boolean).join('     ·     ')}
             </p>
           </div>
+          {rating && (
+            <div className={styles.headAside}>
+              <RestaurantRatingSummary rating={rating} />
+            </div>
+          )}
         </section>
       )}
 
@@ -272,6 +294,12 @@ export default function RestaurantMenu() {
           </aside>
         )}
       </section>
+
+      {status === 'ready' && rating && (
+        <div className={ui.page}>
+          <RestaurantReviews comments={rating.latestComments} />
+        </div>
+      )}
 
       <SiteFooter variant="slim" />
     </>

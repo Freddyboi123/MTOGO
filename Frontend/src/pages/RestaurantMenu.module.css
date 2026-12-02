@@ -28,6 +28,17 @@
   grid-template-columns: 1fr auto;
   gap: 32px;
   padding: 40px 0 32px;
+  margin-bottom: 32px;
+  position: relative;
+}
+
+.head::after {
+  content: '';
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  bottom: 0;
+  border-bottom: 1px solid var(--green);
 }
 
 .title {
@@ -44,7 +55,7 @@
 .meta {
   font-size: 14px;
   font-weight: 500;
-  margin-top: 24px;
+  margin-top: 10px;
 }
 
 .headAside {

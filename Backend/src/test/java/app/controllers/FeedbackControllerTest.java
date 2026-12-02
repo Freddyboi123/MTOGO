@@ -48,6 +48,7 @@ class FeedbackControllerTest {
     private final AtomicBoolean enabled = new AtomicBoolean(true);
     private UUID customerId;
     private UUID orderId;
+    private UUID restaurantId;
 
     // ________________________________________________________
 
@@ -70,6 +71,7 @@ class FeedbackControllerTest {
         em.getTransaction().commit();
         customerId = customer.getId();
         orderId = order.getId();
+        restaurantId = restaurant.getId();
 
         FeatureFlagService flags = new FeatureFlagService(key ->
             FeatureFlag.RATINGS.getPropertyName().equals(key) && enabled.get() ? "true" : "false");
@@ -174,5 +176,74 @@ class FeedbackControllerTest {
         assertEquals(404, response.statusCode());
         assertEquals(Notifications.RATINGS_FEATURE_DISABLED.getDisplayName(), response.body());
         assertEquals(0, feedbackDAO.count());
+    }
+
+    // ________________________________________________________
+
+    private HttpResponse<String> get(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + "/api" + path)).GET().build();
+        return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void theRatingRoutesAreOpenToAnyone() throws Exception {
+        assertEquals("false", get("/restaurants/ratings").headers().firstValue("X-Test-Customer-Role").orElse(null));
+        assertEquals("false", get("/restaurant/" + restaurantId + "/ratings").headers().firstValue("X-Test-Customer-Role").orElse(null));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void theRatingListReturnsTheAveragesOfEachRatedRestaurant() throws Exception {
+        rate(orderId.toString(), BODY);
+
+        HttpResponse<String> response = get("/restaurants/ratings");
+
+        assertEquals(200, response.statusCode());
+        JsonNode data = JSON.readTree(response.body()).get("data");
+        assertEquals(1, data.size());
+        assertEquals(restaurantId.toString(), data.get(0).get("restaurantId").asText());
+        assertEquals(1, data.get(0).get("ratingCount").asInt());
+        assertEquals(4.0, data.get(0).get("averageOverallRating").asDouble());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void theRestaurantRatingReturnsTheAveragesAndTheComments() throws Exception {
+        rate(orderId.toString(), BODY);
+
+        HttpResponse<String> response = get("/restaurant/" + restaurantId + "/ratings");
+
+        assertEquals(200, response.statusCode());
+        JsonNode data = JSON.readTree(response.body()).get("data");
+        assertEquals(1, data.get("ratingCount").asInt());
+        assertEquals(5.0, data.get("averageFoodRating").asDouble());
+        assertEquals(4.0, data.get("averageOverallRating").asDouble());
+        assertEquals(3.0, data.get("averageAgentRating").asDouble());
+        assertEquals("Great", data.get("latestComments").get(0).get("comment").asText());
+        assertTrue(data.get("latestComments").get(0).get("orderId").isNull());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void anInvalidRestaurantIdForTheRatingsReturns400() throws Exception {
+        HttpResponse<String> response = get("/restaurant/not-a-uuid/ratings");
+
+        assertEquals(400, response.statusCode());
+        assertEquals(Notifications.RESTAURANT_NOT_FOUND.getDisplayName(), response.body());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void theRatingRoutesReturn404WhenTheFlagIsOff() throws Exception {
+        enabled.set(false);
+
+        assertEquals(404, get("/restaurants/ratings").statusCode());
+        assertEquals(404, get("/restaurant/" + restaurantId + "/ratings").statusCode());
     }
 }
