@@ -16,6 +16,7 @@ import app.entities.MenuItem;
 import app.entities.Order;
 import app.entities.Restaurant;
 import app.entities.User;
+import app.enums.Notifications;
 import app.enums.OrderStatus;
 import app.enums.PaymentStatus;
 import app.enums.Role;
@@ -274,6 +275,19 @@ class OrderServiceTest {
     // ________________________________________________________
 
     @Test
+    void addressWithoutAStreetNumberThrows400() {
+        OrderDTO dto = orderDTO(List.of(line(margherita, 1)));
+        dto.setStreet("Bytoften");
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> orderService.placeOrder(customer.getId(), dto));
+
+        assertEquals(400, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
     void unknownMenuItemThrows404() {
         OrderLineDTO unknown = OrderLineDTO.builder().menuItemId(UUID.randomUUID()).quantity(1).build();
 
@@ -294,6 +308,38 @@ class OrderServiceTest {
                 () -> orderService.placeOrder(customer.getId(), dto));
 
         assertEquals(404, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void invalidPostcodeThrows400() {
+        OrderDTO dto = orderDTO(List.of(line(margherita, 1)));
+        dto.setPostalCode("22");
+        long before = countOrders();
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> orderService.placeOrder(customer.getId(), dto));
+
+        assertEquals(400, exception.getStatus());
+        assertEquals(Notifications.PROFILE_POSTCODE_INVALID.getDisplayName(), exception.getMessage());
+        assertEquals(before, countOrders());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void manuallyEnteredAddressWithHouseNumberIsUsedForTheOrder() {
+        OrderDTO dto = orderDTO(List.of(line(margherita, 1)));
+        dto.setStreet("Bytoften 12B");
+        dto.setPostalCode("2650");
+        dto.setCity("Hvidovre");
+
+        Order order = orderService.placeOrder(customer.getId(), dto);
+
+        assertEquals("Bytoften 12B", order.getDeliveryAddress().getStreet());
+        assertEquals("2650", order.getDeliveryAddress().getPostalCode());
+        assertEquals("Hvidovre", order.getDeliveryAddress().getCity());
     }
 
     // ________________________________________________________

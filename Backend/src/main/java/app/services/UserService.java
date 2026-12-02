@@ -375,6 +375,7 @@ public class UserService {
                 if (!postalCode.matches(POSTCODE_PATTERN)) {
                     throw new ApiException(400, Notifications.PROFILE_POSTCODE_INVALID.getDisplayName());
                 }
+                ErrorHandler.tryStreetNumber(street, Notifications.PROFILE_STREET_NUMBER_REQUIRED.getDisplayName());
                 if (!street.equals(user.getStreet()) || !postalCode.equals(user.getPostalCode()) || !city.equals(user.getCity())) {
                     user.setStreet(street);
                     user.setPostalCode(postalCode);
