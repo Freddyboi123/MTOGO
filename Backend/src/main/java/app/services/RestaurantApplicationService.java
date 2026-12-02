@@ -204,6 +204,7 @@ public class RestaurantApplicationService {
         ErrorHandler.tryString(dto.getStreet(), Notifications.APPLICATION_ADDRESS_REQUIRED.getDisplayName());
         ErrorHandler.tryString(dto.getPostalCode(), Notifications.APPLICATION_ADDRESS_REQUIRED.getDisplayName());
         ErrorHandler.tryString(dto.getCity(), Notifications.APPLICATION_ADDRESS_REQUIRED.getDisplayName());
+        ErrorHandler.tryStreetNumber(dto.getStreet(), Notifications.APPLICATION_STREET_NUMBER_REQUIRED.getDisplayName());
 
         if (dto.getCuisine() == null) {
             throw new ApiException(400, Notifications.APPLICATION_CUISINE_REQUIRED.getDisplayName());

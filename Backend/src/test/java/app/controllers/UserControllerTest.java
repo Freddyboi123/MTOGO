@@ -495,6 +495,23 @@ class UserControllerTest {
     // ________________________________________________________
 
     @Test
+    void patchProfileWithoutAStreetNumberReturns400() throws Exception {
+        String email = newEmail();
+        registerVerified(email);
+
+        HttpResponse<String> response = patchProfile(loginToken(email, PASSWORD), Map.of(
+                "street", "Bytoften",
+                "postal_code", "2650",
+                "city", "Hvidovre"
+        ));
+
+        assertEquals(400, response.statusCode());
+        assertNull(findUser(email).getStreet());
+    }
+
+    // ________________________________________________________
+
+    @Test
     void patchProfileCanChangeTheFloorAndDoorWithoutTouchingTheAddress() throws Exception {
         String email = newEmail();
         registerVerified(email);

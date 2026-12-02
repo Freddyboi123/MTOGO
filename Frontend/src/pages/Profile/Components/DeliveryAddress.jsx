@@ -66,6 +66,11 @@ export default function DeliveryAddress({ onSaved }) {
     setQuery(values.street ? `${values.street}, ${values.postalCode} ${values.city}` : '');
   }
 
+  function handleTextChange(value) {
+    setQuery(value);
+    setAddress({ ...address, street: '', postalCode: '', city: '' });
+  }
+
   function handleSelect(suggestion) {
     setAddress({ ...address, street: suggestion.street, postalCode: suggestion.postalCode, city: suggestion.city });
   }
@@ -117,7 +122,7 @@ export default function DeliveryAddress({ onSaved }) {
           id="profile-address-search"
           label={texts.address}
           text={query}
-          onTextChange={setQuery}
+          onTextChange={handleTextChange}
           onSelect={handleSelect}
           disabled={loading}
         />

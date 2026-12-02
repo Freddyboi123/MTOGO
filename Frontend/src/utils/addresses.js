@@ -4,6 +4,10 @@ const DENMARK_BBOX = '8.0,54.5,15.3,57.8';
 
 export const MIN_QUERY_LENGTH = 3;
 
+export function hasStreetNumber(street) {
+  return /\s\d/.test(street ?? '');
+}
+
 export function toSuggestion(feature) {
   const p = feature?.properties ?? {};
   if (p.countrycode !== 'DK') return null;
