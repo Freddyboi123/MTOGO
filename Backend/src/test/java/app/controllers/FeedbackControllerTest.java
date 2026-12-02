@@ -29,6 +29,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -128,6 +129,24 @@ class FeedbackControllerTest {
         assertEquals(3, data.get("agentRating").asInt());
         assertEquals("Great", data.get("comment").asText());
         assertEquals(1, feedbackDAO.count());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void aCommentWithHtmlAndSqlIsReturnedAsPlainJsonText() throws Exception {
+        String comment = "<script>alert('xss')</script>'); DROP TABLE feedback; --";
+        String body = JSON.writeValueAsString(Map.of(
+            "foodRating", 5, "overallRating", 4, "agentRating", 3, "comment", comment));
+
+        HttpResponse<String> response = rate(orderId.toString(), body);
+
+        assertEquals(201, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
+        assertEquals(comment, JSON.readTree(response.body()).get("data").get("comment").asText());
+        assertEquals(1, feedbackDAO.count());
+        em.clear();
+        assertEquals(comment, feedbackDAO.getAll().getFirst().getComment());
     }
 
     // ________________________________________________________

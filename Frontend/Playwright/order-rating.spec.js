@@ -56,6 +56,38 @@ test('US-19 the customer rates food, overall experience and courier once after d
   await expect(send).toHaveCount(0);
 });
 
+test('#232 a comment with HTML, JavaScript and SQL is sent and shown as plain text', async ({ page }) => {
+  const comment = `<img src="x" onerror="window.__ratingXss = true; alert(1)"><script>window.__ratingXss = true</script>'); DROP TABLE feedback; --`;
+  const alerts = [];
+  page.on('dialog', async (alert) => {
+    alerts.push(alert.message());
+    await alert.dismiss();
+  });
+
+  let sentBody = null;
+  await page.route(`**/api/orders/${ORDER.id}/feedback`, async (route) => {
+    sentBody = route.request().postDataJSON();
+    await route.fulfill({
+      status: 201,
+      json: { message: 'Thank you', data: { orderId: ORDER.id, ...sentBody } }
+    });
+  });
+
+  const dialog = await openOrder(page, ORDER);
+  await dialog.getByRole('button', { name: 'Maden: 5 stjerner' }).click();
+  await dialog.getByRole('button', { name: 'Samlet oplevelse: 5 stjerner' }).click();
+  await dialog.getByRole('button', { name: 'Buddet: 5 stjerner' }).click();
+  await dialog.getByLabel('Kommentar (valgfri)').fill(comment);
+  await dialog.getByRole('button', { name: 'Send bedømmelse' }).click();
+
+  expect(sentBody.comment).toBe(comment);
+  const rating = dialog.getByRole('region', { name: 'Din bedømmelse' });
+  await expect(rating.getByText(comment, { exact: true })).toBeVisible();
+  await expect(rating.locator('img, script')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__ratingXss)).toBeUndefined();
+  expect(alerts).toEqual([]);
+});
+
 test('US-19 an order that is already rated shows the rating and no form', async ({ page }) => {
   const dialog = await openOrder(page, {
     ...ORDER,
