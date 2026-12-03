@@ -15,7 +15,7 @@
         <maven.compiler.target>27</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <hibernate-version>7.1.0.Final</hibernate-version>
-        <postgres.version>42.7.7</postgres.version>
+        <postgres.version>42.7.12</postgres.version>
         <lombok.version>1.18.48</lombok.version>
         <token.security.version>1.0.1</token.security.version>
         <junit.version>5.13.4</junit.version>
@@ -124,13 +124,13 @@
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.17.0</version>
+            <version>2.18.11</version>
         </dependency>
 
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>2.17.0</version>
+            <version>2.18.11</version>
         </dependency>
 
         <dependency>
