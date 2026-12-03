@@ -66,7 +66,7 @@ The Definition of Done is maintained in this repository. An issue may only be mo
 
 ### Security
 
-- Dependabot checks the Maven, npm and GitHub Actions dependencies every week and opens a pull request when a dependency has a known vulnerability or a new version
+- Dependabot checks the Maven, npm and GitHub Actions dependencies every week. Minor and patch updates come as one grouped pull request per ecosystem, and major versions are ignored, because they can break the app and are planned as their own issues
 - After each deploy the smoke workflow runs an OWASP ZAP baseline scan of the deployed frontend and uploads the report as the artifact zap-report
 - The ZAP scan reports but does not fail the build yet. The findings are reviewed at the weekly flow review, and the rules we agree on are turned into failing rules, the same way the coverage minimum was introduced
 
