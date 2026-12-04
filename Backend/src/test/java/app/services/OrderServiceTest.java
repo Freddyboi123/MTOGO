@@ -274,6 +274,19 @@ class OrderServiceTest {
     // ________________________________________________________
 
     @Test
+    void addressWithoutAStreetNumberThrows400() {
+        OrderDTO dto = orderDTO(List.of(line(margherita, 1)));
+        dto.setStreet("Bytoften");
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> orderService.placeOrder(customer.getId(), dto));
+
+        assertEquals(400, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
     void unknownMenuItemThrows404() {
         OrderLineDTO unknown = OrderLineDTO.builder().menuItemId(UUID.randomUUID()).quantity(1).build();
 

@@ -9,8 +9,11 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public class ErrorHandler {
+
+    private static final Pattern STREET_NUMBER = Pattern.compile("\\s\\d");
 
     public static int tryParseInt(String value, String message) {
         try {
@@ -47,6 +50,15 @@ public class ErrorHandler {
             throw new ApiException(400, message);
         }
         return value;
+    }
+
+    // ________________________________________________________
+
+    public static String tryStreetNumber(String street, String message) {
+        if (street == null || !STREET_NUMBER.matcher(street).find()) {
+            throw new ApiException(400, message);
+        }
+        return street;
     }
 
     // ________________________________________________________

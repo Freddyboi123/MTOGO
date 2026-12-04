@@ -82,6 +82,7 @@ public class OrderService {
         ErrorHandler.tryString(dto.getStreet(), Notifications.ORDER_ADDRESS_REQUIRED.getDisplayName());
         ErrorHandler.tryString(dto.getPostalCode(), Notifications.ORDER_ADDRESS_REQUIRED.getDisplayName());
         ErrorHandler.tryString(dto.getCity(), Notifications.ORDER_ADDRESS_REQUIRED.getDisplayName());
+        ErrorHandler.tryStreetNumber(dto.getStreet(), Notifications.ORDER_STREET_NUMBER_REQUIRED.getDisplayName());
         ErrorHandler.tryList(dto.getLines(), Notifications.ORDER_LINES_REQUIRED.getDisplayName());
 
         List<OrderLine> lines = new ArrayList<>();
