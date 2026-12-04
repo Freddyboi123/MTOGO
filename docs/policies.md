@@ -68,6 +68,7 @@ The Definition of Done is maintained in this repository. An issue may only be mo
 
 - Dependabot checks the Maven, npm and GitHub Actions dependencies every week and opens a pull request when a dependency has a known vulnerability or a new version
 - After each deploy the smoke workflow runs an OWASP ZAP baseline scan of the deployed frontend and uploads the report as the artifact zap-report
+- Text that users type, such as a rating comment, is saved exactly as typed and always treated as text. The backend only reaches the database through Hibernate with bound parameters, never by joining user text into SQL, and the frontend shows it through React, which escapes it. `dangerouslySetInnerHTML` and `innerHTML` are not used for user text
 - The ZAP scan reports but does not fail the build yet. The findings are reviewed at the weekly flow review, and the rules we agree on are turned into failing rules, the same way the coverage minimum was introduced
 
 ### Bugs

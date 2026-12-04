@@ -286,6 +286,32 @@ class FeedbackServiceTest {
 
     // ________________________________________________________
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "<script>alert('xss')</script>",
+        "<img src=x onerror=\"alert(1)\">",
+        "javascript:alert(document.cookie)",
+        "'); DROP TABLE feedback; --",
+        "' OR '1'='1",
+        "Robert'); DELETE FROM orders WHERE ('1'='1"
+    })
+    void aCommentWithHtmlJavaScriptOrSqlIsSavedAndShownExactlyAsTyped(String comment) {
+        Order order = createOrder(OrderStatus.DELIVERED);
+        FeedbackDTO dto = ratings(4, 4, 4);
+        dto.setComment(comment);
+
+        feedbackService.rateOrder(customer.getId(), order.getId(), dto);
+
+        em.clear();
+        assertEquals(1, feedbackDAO.count());
+        Order reloaded = orderDAO.getById(order.getId());
+        assertNotNull(reloaded);
+        assertEquals(comment, reloaded.getFeedback().getComment());
+        assertEquals(comment, new OrderMapper().toDTO(reloaded).getFeedback().getComment());
+    }
+
+    // ________________________________________________________
+
     private Order createDeliveredOrderWithBonus() {
         Order order = Order.builder()
             .customer(customer)
