@@ -83,8 +83,8 @@ export default function OrderDetailsModal({ order, formatPrice, statusText, onCl
         </dl>
 
         <ul className={styles.orderLines}>
-          {(order.lines ?? []).map((line) => (
-            <li key={line.menuItemId}>
+          {(order.lines ?? []).map((line, index) => (
+            <li key={line.menuItemId ?? `${line.itemName}-${index}`}>
               <span>
                 {line.quantity} × {line.itemName}
               </span>

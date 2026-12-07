@@ -18,6 +18,13 @@ GET {{url}}/api/restaurant/{{restaurantId}}
 ### Get the menu of a restaurant
 GET {{url}}/api/restaurant/menu/{{restaurantId}}
 
+### Get the average ratings of every visible restaurant that has been rated (US-19)
+# Returns 404 when FEATURE_RATINGS is off.
+GET {{url}}/api/restaurants/ratings
+
+### Get the average ratings and the latest comments of one restaurant (US-19)
+GET {{url}}/api/restaurant/{{restaurantId}}/ratings
+
 ### Log in as the template owner from Populator
 POST {{url}}/api/users/auth/login
 Content-Type: application/json

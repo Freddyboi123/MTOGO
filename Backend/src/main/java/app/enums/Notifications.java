@@ -111,6 +111,7 @@ public enum Notifications {
     FEEDBACK_RATING_INVALID("The food, the overall experience and the delivery agent must each be rated with a whole number from 1 to 5"),
     FEEDBACK_COMMENT_TOO_LONG("The comment can be at most 255 characters"),
     RATINGS_FEATURE_DISABLED("Not found"),
+    RATINGS_FETCHED("You fetched the ratings"),
 
     // RESTAURANTS AND MENUS
     RESTAURANT_CREATED("Restaurant %s was created"),
@@ -126,6 +127,7 @@ public enum Notifications {
     CATEGORY_NAME_REQUIRED("You must enter a name for the category"),
     MENU_ITEM_ADDED("Menu item %s was added"),
     MENU_ITEM_UPDATED("Menu item %s was updated"),
+    MENU_ITEM_DELETED("Menu item %s was deleted"),
     MENU_FETCHED("You fetched the menu"),
     MENU_ITEM_NAME_REQUIRED("You must enter a name for the menu item"),
     MENU_ITEM_PRICE_INVALID("The price must be a number greater than zero"),

@@ -70,6 +70,8 @@ Configuration is read from `Backend/src/main/resources/config.properties`. The f
 
 Locally (`DEPLOYED=false`), mail sends through the real SMTP server once `SMTP_USERNAME` and `SMTP_PASSWORD` are set. Links in emails point to `http://localhost:<PORT>` and `FRONTEND_URL` (default `http://localhost:5173`).
 
+Besides account and application emails, the customer gets an email when the courier picks up the order (with the expected delivery time, if the courier gave an estimate) and when it is delivered. These emails are written in both Danish and English. The courier's step is saved first, so a mail that cannot be sent never stops the delivery.
+
 ### Mail in production (Brevo)
 
 Production sends mail through Brevo's SMTP relay and not through Gmail. DigitalOcean blocks the usual SMTP ports on droplets, so the server cannot reach Gmail. `SMTP_PORT` must therefore be set, because the default is Gmail's port.
@@ -123,7 +125,7 @@ After each deploy the smoke workflow runs a few tests against the deployed backe
 | End to end tests | Playwright in a browser against a backend with test data (`PlaywrightServer`) | `cd Frontend` and `npm run test:e2e` |
 | Smoke tests | Vitest against the deployed backend after each deploy | `cd Frontend` and `npm run test:smoke` |
 
-CI runs the backend and frontend tests and the Playwright tests on every pull request. The backend build fails if line coverage is below the minimum in `Backend/pom.xml` or SpotBugs, with the FindSecBugs security rules, finds high priority problems. After each deploy an OWASP ZAP baseline scan of the frontend is uploaded as a report, and Dependabot checks the dependencies every week.
+CI runs the backend and frontend tests and the Playwright tests on every pull request. The backend build fails if line coverage is below the minimum in `Backend/pom.xml` or SpotBugs, with the FindSecBugs security rules, finds high priority problems. After each deploy an OWASP ZAP baseline scan of the frontend is uploaded as a report.
 
 To try the app locally without PostgreSQL, the Playwright test server can be started. It uses an in memory database with test data, for example the restaurant owner `owner@mtogo.dk` with the password `Password123!`, and turns mail off.
 

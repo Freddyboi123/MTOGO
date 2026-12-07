@@ -79,6 +79,18 @@ export async function fetchMenu(restaurantId) {
   return body?.data ?? [];
 }
 
+// US-19: the average ratings of every rated restaurant, for the restaurant list.
+export async function fetchRestaurantRatings() {
+  const body = await api('/restaurants/ratings');
+  return body?.data ?? [];
+}
+
+// US-19: the average ratings and the latest comments of one restaurant.
+export async function fetchRestaurantRating(restaurantId) {
+  const body = await api(`/restaurant/${encodeURIComponent(restaurantId)}/ratings`);
+  return body?.data ?? null;
+}
+
 export const getMyRestaurants = () => api('/my-restaurants');
 export const getMyRestaurant = (id) => api(`/my-restaurants/${id}`);
 export const setRestaurantVisibility = (id, active) =>
@@ -100,6 +112,7 @@ export const addMenuItem = (categoryId, body) =>
   api(`/category/${categoryId}/items`, { method: 'POST', body });
 export const updateMenuItem = (itemId, body) =>
   api(`/menu-item/${itemId}`, { method: 'PUT', body });
+export const deleteMenuItem = (itemId) => api(`/menu-item/${itemId}`, { method: 'DELETE' });
 
 export const getRestaurantApplications = () => api('/restaurant-applications');
 export const getMyRestaurantApplications = () => api('/my-restaurant-applications');

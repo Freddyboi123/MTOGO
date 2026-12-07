@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { addMenuCategory, addMenuItem, updateMenuItem } from '../../../utils/api';
+import { addMenuCategory, addMenuItem, deleteMenuItem, updateMenuItem } from '../../../utils/api';
 import useTexts from '../../../language/useTexts';
 import Panel from '../../../components/Panel';
+import Modal from '../../../components/Modal';
 import DataTable from '../../../components/DataTable';
 import cx from '../../../utils/cx';
 import ui from '../../../styles/shared.module.css';
@@ -35,6 +36,12 @@ const menuPanelTranslations = {
     saveChanges: 'Gem ændringer',
     cancel: 'Annuller',
     saved: 'er gemt',
+    delete: 'Slet',
+    deleteTitle: 'Slet',
+    deleteMessage: 'Varen fjernes fra menuen og kan ikke gendannes. Tidligere ordrer med varen bliver ikke ændret.',
+    deleteConfirm: 'Slet vare',
+    deleting: 'Sletter…',
+    deleted: 'er slettet',
     categoryCount: 'kategorier',
     itemCount: 'varer'
   },
@@ -65,6 +72,12 @@ const menuPanelTranslations = {
     saveChanges: 'Save changes',
     cancel: 'Cancel',
     saved: 'is saved',
+    delete: 'Delete',
+    deleteTitle: 'Delete',
+    deleteMessage: 'The item is removed from the menu and cannot be restored. Earlier orders with the item are not changed.',
+    deleteConfirm: 'Delete item',
+    deleting: 'Deleting…',
+    deleted: 'is deleted',
     categoryCount: 'categories',
     itemCount: 'items'
   }
@@ -79,6 +92,8 @@ export default function MenuPanel({ restaurantId, categories, onMenuChanged }) {
   const [categoryName, setCategoryName] = useState('');
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
+  const [deleting, setDeleting] = useState(null);
+  const [working, setWorking] = useState(false);
   const menuPanelTexts = useTexts(menuPanelTranslations);
 
   const items = categories.flatMap((category) =>
@@ -169,6 +184,27 @@ export default function MenuPanel({ restaurantId, categories, onMenuChanged }) {
     }
   }
 
+  function openDelete(item) {
+    setError('');
+    setSaved('');
+    setDeleting(item);
+  }
+
+  async function confirmDelete() {
+    setWorking(true);
+    try {
+      await deleteMenuItem(deleting.id);
+      if (editing === deleting.id) closeForm();
+      setSaved(`${deleting.name} ${menuPanelTexts.deleted}`);
+      await onMenuChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setWorking(false);
+      setDeleting(null);
+    }
+  }
+
   const columns = [
     { key: 'name', label: menuPanelTexts.columns.name },
     { key: 'categoryName', label: menuPanelTexts.columns.category },
@@ -193,13 +229,22 @@ export default function MenuPanel({ restaurantId, categories, onMenuChanged }) {
       key: 'actions',
       label: menuPanelTexts.columns.actions,
       render: (item) => (
-        <button
-          type="button"
-          className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
-          onClick={() => openEdit(item)}
-        >
-          {menuPanelTexts.edit}
-        </button>
+        <div className={styles.formActions}>
+          <button
+            type="button"
+            className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
+            onClick={() => openEdit(item)}
+          >
+            {menuPanelTexts.edit}
+          </button>
+          <button
+            type="button"
+            className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
+            onClick={() => openDelete(item)}
+          >
+            {menuPanelTexts.delete}
+          </button>
+        </div>
       )
     }
   ];
@@ -298,6 +343,29 @@ export default function MenuPanel({ restaurantId, categories, onMenuChanged }) {
           rowKey="id"
         />
       </Panel>
+      <Modal
+        open={Boolean(deleting)}
+        size="sm"
+        title={deleting ? `${menuPanelTexts.deleteTitle} ${deleting.name}?` : ''}
+        onClose={() => setDeleting(null)}
+        footer={
+          <>
+            <button type="button" className={cx(ui.btn, ui.btnOutline, ui.btnSmall)} onClick={() => setDeleting(null)}>
+              {menuPanelTexts.cancel}
+            </button>
+            <button
+              type="button"
+              className={cx(ui.btn, ui.btnPrimary, ui.btnSmall)}
+              disabled={working}
+              onClick={confirmDelete}
+            >
+              {working ? menuPanelTexts.deleting : menuPanelTexts.deleteConfirm}
+            </button>
+          </>
+        }
+      >
+        <p className={styles.confirmText}>{menuPanelTexts.deleteMessage}</p>
+      </Modal>
     </div>
   );
 }

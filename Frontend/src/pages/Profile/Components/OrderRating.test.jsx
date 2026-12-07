@@ -145,3 +145,45 @@ describe('US-19 rating an order after delivery', () => {
     expect(container.textContent).toContain('Kold pizza');
   });
 });
+
+describe('#232 the rating comment is text, not code', () => {
+  const comments = [
+    '<script>window.__ratingXss = true</script>',
+    '<img src="x" onerror="window.__ratingXss = true">',
+    '<b>bold</b><a href="javascript:alert(1)">link</a>',
+    "'); DROP TABLE feedback; --"
+  ];
+
+  it.each(comments)('shows %s as plain text', async (comment) => {
+    await render({
+      ...delivered,
+      feedback: { orderId: 'order-1', foodRating: 4, overallRating: 4, agentRating: 4, comment }
+    });
+
+    const section = container.querySelector('section');
+    expect(section.textContent).toContain(comment);
+    expect(section.querySelector('script, img, b, a')).toBeNull();
+    expect(window.__ratingXss).toBeUndefined();
+  });
+
+  it('sends a comment with HTML and SQL exactly as typed', async () => {
+    const comment = "<script>alert('x')</script>' OR '1'='1";
+    rateOrder.mockResolvedValue({ data: { orderId: 'order-1', foodRating: 5, overallRating: 5, agentRating: 5, comment } });
+    await render(delivered);
+
+    await pick('Maden', 5);
+    await pick('Samlet oplevelse', 5);
+    await pick('Buddet', 5);
+    const textarea = container.querySelector('textarea');
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      setter.call(textarea, comment);
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => submit().click());
+
+    expect(rateOrder).toHaveBeenCalledWith('order-1', {
+      foodRating: 5, overallRating: 5, agentRating: 5, comment
+    });
+  });
+});

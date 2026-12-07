@@ -1,0 +1,91 @@
+.reviews {
+  padding-bottom: 56px;
+}
+
+.title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 30px;
+}
+
+.none {
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.review {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+}
+
+.scores > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scores dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.scores dd {
+  margin: 0;
+}
+
+.date {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.comment {
+  margin-top: 12px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .list {
+    grid-template-columns: 1fr;
+  }
+
+  .head {
+    flex-direction: column;
+  }
+}
