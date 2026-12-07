@@ -124,6 +124,11 @@
   gap: 24px;
 }
 
+.showMore {
+  margin-top: 28px;
+  text-align: center;
+}
+
 .card {
   background: var(--white);
   border: 1px solid var(--border);

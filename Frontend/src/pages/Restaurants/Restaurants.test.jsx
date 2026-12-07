@@ -86,3 +86,33 @@ describe('US-19 average rating on the restaurant list', () => {
     expect(container.textContent).not.toContain('bedømmelse');
   });
 });
+
+describe('pagination on the restaurant list', () => {
+  const many = Array.from({ length: 11 }, (_, i) => ({ id: `p${i}`, name: `Sted ${i + 1}.` }));
+  const button = (label) => [...container.querySelectorAll('button')].find((b) => b.textContent === label);
+
+  it('shows 9 restaurants per page and can move between the pages', async () => {
+    fetchRestaurants.mockResolvedValue(many);
+
+    await render();
+
+    expect(container.querySelectorAll('a')).toHaveLength(9);
+    expect(button('Forrige').disabled).toBe(true);
+
+    await act(async () => button('Næste').click());
+
+    expect(container.querySelectorAll('a')).toHaveLength(2);
+    expect(container.textContent).toContain('Side 2 af 2');
+    expect(button('Næste').disabled).toBe(true);
+
+    await act(async () => button('Forrige').click());
+
+    expect(container.querySelectorAll('a')).toHaveLength(9);
+  });
+
+  it('shows no pagination when everything fits on one page', async () => {
+    await render();
+
+    expect(button('Næste')).toBeUndefined();
+  });
+});
