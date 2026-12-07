@@ -11,6 +11,7 @@ import app.exceptions.ApiException;
 import app.server.Setup;
 import app.services.DeliveryAssignmentService;
 import app.services.FeatureFlagService;
+import app.services.MailService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import jakarta.persistence.EntityManager;
@@ -43,6 +44,7 @@ class DeliveryStatusControllerTest {
 
     @BeforeEach
     void setUp() {
+        System.setProperty(MailService.MAIL_DISABLED_PROPERTY, "true");
         emf = TestHibernateConfig.getTestEmf();
         em = emf.createEntityManager();
         DeliveryAssignmentService service = new DeliveryAssignmentService(em);
@@ -87,6 +89,7 @@ class DeliveryStatusControllerTest {
 
     @AfterEach
     void tearDown() {
+        System.clearProperty(MailService.MAIL_DISABLED_PROPERTY);
         if (app != null) app.stop();
         if (em != null && em.isOpen()) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();

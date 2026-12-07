@@ -13,6 +13,8 @@ import app.exceptions.ApiException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.LockModeType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -21,7 +23,9 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 
 public class DeliveryAssignmentService {
@@ -29,8 +33,10 @@ public class DeliveryAssignmentService {
     private static final int MAX_ESTIMATE_MINUTES = 240;
     private final EntityManagerFactory emf;
     private final BonusCalculator bonusCalculator = new BonusCalculator();
+    private static final Logger logger = LoggerFactory.getLogger(DeliveryAssignmentService.class);
     private final FeatureFlagService featureFlags;
     private final Clock clock;
+    private final MailService mailService;
 
     // ________________________________________________________
 
@@ -47,9 +53,16 @@ public class DeliveryAssignmentService {
     // ________________________________________________________
 
     public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags, Clock clock) {
+        this(em, featureFlags, clock, new MailService());
+    }
+
+    // ________________________________________________________
+
+    public DeliveryAssignmentService(EntityManager em, FeatureFlagService featureFlags, Clock clock, MailService mailService) {
         this.emf = em.getEntityManagerFactory();
         this.featureFlags = featureFlags;
         this.clock = clock;
+        this.mailService = mailService;
     }
 
     // ________________________________________________________
@@ -96,7 +109,7 @@ public class DeliveryAssignmentService {
         Order order = delivery.getOrder();
         return DeliveryBonusDTO.builder()
                 .orderId(order.getId())
-                .orderNumber(order.getId().toString().substring(0, 8).toUpperCase())
+                .orderNumber(orderNumber(order))
                 .deliveredAt(delivery.getDeliveredAt())
                 .amount(delivery.getBonusAmount())
                 .reason(bonusCalculator.reason(order.getTotalExclVat(), order.getCommissionAmount()))
@@ -171,7 +184,8 @@ public class DeliveryAssignmentService {
     private DeliveryAssignmentDTO transition(UUID orderId, UUID userId,
             DeliveryStatus expectedDelivery, OrderStatus expectedOrder,
             DeliveryStatus nextDelivery, OrderStatus nextOrder) {
-        return inLockedDelivery(orderId, userId, (order, delivery) -> {
+        AtomicReference<MailService.DeliveryUpdate> customerUpdate = new AtomicReference<>();
+        DeliveryAssignmentDTO result = inLockedDelivery(orderId, userId, (order, delivery) -> {
             if (delivery.getStatus() != expectedDelivery || order.getStatus() != expectedOrder) {
                 throw new ApiException(409, Notifications.DELIVERY_STATUS_INVALID.getDisplayName());
             }
@@ -189,8 +203,46 @@ public class DeliveryAssignmentService {
             if (order.getStatus() != nextOrder) {
                 order.setStatus(nextOrder);
                 order.addStatusHistory(OrderStatusHistory.builder().status(nextOrder).changedAt(now).build());
+                if (nextOrder == OrderStatus.OUT_FOR_DELIVERY || nextOrder == OrderStatus.DELIVERED) {
+                    customerUpdate.set(deliveryUpdate(order, delivery));
+                }
             }
         });
+        notifyCustomer(customerUpdate.get());
+        return result;
+    }
+
+    // ________________________________________________________
+
+    private static MailService.DeliveryUpdate deliveryUpdate(Order order, Delivery delivery) {
+        User customer = order.getCustomer();
+        return new MailService.DeliveryUpdate(
+                customer.getEmail(),
+                customer.getFirstname(),
+                customer.getLastname(),
+                order.getRestaurant().getName(),
+                orderNumber(order),
+                format(order.getDeliveryAddress()),
+                order.getStatus(),
+                delivery.expectedDeliveryAt());
+    }
+
+    // ________________________________________________________
+
+    private static String orderNumber(Order order) {
+        return order.getId().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+    }
+
+    // ________________________________________________________
+
+    // Runs after the commit, so a slow or failing mail server never holds the row locks or undoes the courier's step.
+    private void notifyCustomer(MailService.DeliveryUpdate update) {
+        if (update == null) return;
+        try {
+            mailService.sendDeliveryUpdateEmail(update);
+        } catch (RuntimeException exception) {
+            logger.error("Could not send the delivery update mail to the customer", exception);
+        }
     }
 
     // ________________________________________________________

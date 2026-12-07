@@ -48,4 +48,13 @@ public class Delivery {
 
     @Column(precision = 10, scale = 2)
     private BigDecimal bonusAmount;
+
+    // ________________________________________________________
+
+    public LocalDateTime expectedDeliveryAt() {
+        if (estimatedAt == null || minutesToPickup == null || minutesToDeliver == null) {
+            return null;
+        }
+        return estimatedAt.plusMinutes(minutesToPickup + minutesToDeliver);
+    }
 }

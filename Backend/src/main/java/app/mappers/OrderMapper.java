@@ -53,12 +53,7 @@ public class OrderMapper implements IMapper<Order, OrderDTO> {
     // ________________________________________________________
 
     private LocalDateTime expectedDeliveryAt(Delivery delivery) {
-        if (delivery == null || delivery.getEstimatedAt() == null
-            || delivery.getMinutesToPickup() == null || delivery.getMinutesToDeliver() == null) {
-            return null;
-        }
-
-        return delivery.getEstimatedAt().plusMinutes(delivery.getMinutesToPickup() + delivery.getMinutesToDeliver());
+        return delivery == null ? null : delivery.expectedDeliveryAt();
     }
 
     // ________________________________________________________

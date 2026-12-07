@@ -70,6 +70,8 @@ Configuration is read from `Backend/src/main/resources/config.properties`. The f
 
 Locally (`DEPLOYED=false`), mail sends through the real SMTP server once `SMTP_USERNAME` and `SMTP_PASSWORD` are set. Links in emails point to `http://localhost:<PORT>` and `FRONTEND_URL` (default `http://localhost:5173`).
 
+Besides account and application emails, the customer gets an email when the courier picks up the order (with the expected delivery time, if the courier gave an estimate) and when it is delivered. These emails are written in both Danish and English. The courier's step is saved first, so a mail that cannot be sent never stops the delivery.
+
 ### Mail in production (Brevo)
 
 Production sends mail through Brevo's SMTP relay and not through Gmail. DigitalOcean blocks the usual SMTP ports on droplets, so the server cannot reach Gmail. `SMTP_PORT` must therefore be set, because the default is Gmail's port.
