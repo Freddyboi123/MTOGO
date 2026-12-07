@@ -111,6 +111,7 @@ public enum Notifications {
     FEEDBACK_RATING_INVALID("The food, the overall experience and the delivery agent must each be rated with a whole number from 1 to 5"),
     FEEDBACK_COMMENT_TOO_LONG("The comment can be at most 255 characters"),
     RATINGS_FEATURE_DISABLED("Not found"),
+    RATINGS_FETCHED("You fetched the ratings"),
 
     // RESTAURANTS AND MENUS
     RESTAURANT_CREATED("Restaurant %s was created"),

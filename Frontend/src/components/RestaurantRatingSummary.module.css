@@ -1,0 +1,48 @@
+.summary {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  min-width: 280px;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.field dt {
+  font-weight: 500;
+}
+
+.field dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.none {
+  font-size: 14px;
+  color: var(--muted);
+}
