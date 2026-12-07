@@ -10,6 +10,8 @@ import app.dtos.MenuItemDTO;
 import app.dtos.RestaurantDTO;
 import app.entities.MenuCategory;
 import app.entities.MenuItem;
+import app.entities.Order;
+import app.entities.OrderLine;
 import app.entities.Restaurant;
 import app.entities.User;
 import app.enums.Cuisine;
@@ -621,6 +623,86 @@ class RestaurantServiceTest {
 
         ApiException exception = assertThrows(ApiException.class,
                 () -> service.updateMyRestaurant(owner.getId(), UUID.randomUUID(), changes));
+
+        assertEquals(404, exception.getStatus());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteItemByOwnerRemovesItFromTheMenu() {
+        MenuItem item = createItem();
+        UUID restaurantId = item.getCategory().getRestaurant().getId();
+
+        service.deleteItem(owner.getId(), item.getId());
+
+        assertTrue(findCategory(service.getMenu(restaurantId), "Pizza").getItems().isEmpty());
+        assertNull(new MenuItemDAO(em).getById(item.getId()));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteItemKeepsOldOrdersWithNameAndPrice() {
+        MenuItem item = createItem();
+        Order order = Order.builder().customer(otherUser).restaurant(item.getCategory().getRestaurant()).build();
+        order.addLine(OrderLine.builder()
+                .menuItem(item)
+                .itemName(item.getName())
+                .unitPrice(item.getPrice())
+                .quantity(2)
+                .build());
+        em.getTransaction().begin();
+        em.persist(order);
+        em.getTransaction().commit();
+
+        service.deleteItem(owner.getId(), item.getId());
+        em.clear();
+
+        Order saved = em.find(Order.class, order.getId());
+        assertEquals(1, saved.getLines().size());
+        OrderLine line = saved.getLines().get(0);
+        assertNull(line.getMenuItem());
+        assertEquals("Margherita", line.getItemName());
+        assertEquals(0, new BigDecimal("89.00").compareTo(line.getUnitPrice()));
+        assertEquals(2, line.getQuantity());
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteItemByOtherUserThrows403AndKeepsItem() {
+        MenuItem item = createItem();
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.deleteItem(otherUser.getId(), item.getId()));
+
+        assertEquals(403, exception.getStatus());
+        assertNotNull(new MenuItemDAO(em).getById(item.getId()));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteItemInLockedRestaurantThrows403AndKeepsItem() {
+        MenuItem item = createItem();
+        Restaurant restaurant = item.getCategory().getRestaurant();
+        restaurant.setLocked(true);
+        new RestaurantDAO(em).update(restaurant);
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.deleteItem(owner.getId(), item.getId()));
+
+        assertEquals(403, exception.getStatus());
+        assertNotNull(new MenuItemDAO(em).getById(item.getId()));
+    }
+
+    // ________________________________________________________
+
+    @Test
+    void deleteUnknownItemThrows404() {
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.deleteItem(owner.getId(), UUID.randomUUID()));
 
         assertEquals(404, exception.getStatus());
     }

@@ -28,7 +28,7 @@ The app runs on http://localhost:5173
 | `/ansoeg/restaurant` | Apply as a restaurant |
 | `/ansoeg/chauffoer` | Apply as a delivery agent |
 | `/min-profil` | Profile and applications |
-| `/restaurantpanel` | Restaurant partner panel |
+| `/restaurantpanel` | Restaurant partner panel. On the menu tab the owner adds, edits, marks as sold out and deletes items. A deleted item disappears from the menu, while earlier orders keep its name and price |
 | `/chauffoerpanel` | Delivery agent panel |
 | `/admin/restauranter` | Admin: restaurants |
 | `/admin/chauffoerer` | Admin: delivery agents |

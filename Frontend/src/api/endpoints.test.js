@@ -40,6 +40,7 @@ const CALLS = {
     completeDelivery: (m) => m.completeDelivery('42'),
     addMenuItem: (m) => m.addMenuItem('42', { name: 'Burger', price: 50 }),
     updateMenuItem: (m) => m.updateMenuItem('42', { price: 60 }),
+    deleteMenuItem: (m) => m.deleteMenuItem('42'),
     getRestaurantApplications: (m) => m.getRestaurantApplications(),
     getMyRestaurantApplications: (m) => m.getMyRestaurantApplications(),
     submitRestaurantApplication: (m) => m.submitRestaurantApplication({ restaurantName: 'X' }),
