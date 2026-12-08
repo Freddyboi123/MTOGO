@@ -9,6 +9,7 @@ import restaurantImage from '../../../utils/restaurantImage';
 import styles from '../Landing.module.css';
 
 const SEARCH_DELAY_MS = 250;
+const MAX_FAVORITES = 6;
 
 const landingTexts = {
   da: {
@@ -16,6 +17,7 @@ const landingTexts = {
       title: 'Lokale favoritter',
       lead: 'De steder, du vender tilbage til. Og dem, du ikke har opdaget endnu.',
       seeAll: 'Se alle restauranter →',
+      showMore: 'Vis flere',
       loading: 'Henter restauranter…',
       error: 'Restauranterne kunne ikke hentes.',
       noMatch: 'Ingen restauranter matcher dit valg.',
@@ -27,6 +29,7 @@ const landingTexts = {
       title: 'Local favourites',
       lead: 'The places you keep coming back to. And the ones you have not found yet.',
       seeAll: 'See all restaurants →',
+      showMore: 'Show more',
       loading: 'Loading restaurants…',
       error: 'The restaurants could not be loaded.',
       noMatch: 'No restaurants match your choice.',
@@ -60,6 +63,7 @@ export default function LocalFavorites({ cuisine = '', query = '' }) {
   }, [cuisine, query]);
 
   const filtered = cuisine !== '' || query.trim() !== '';
+  const overviewPath = cuisine ? `/restauranter?cuisine=${cuisine}` : '/restauranter';
 
   return (
     <section className={cx(ui.page, styles.section)}>
@@ -71,7 +75,7 @@ export default function LocalFavorites({ cuisine = '', query = '' }) {
           </p>
         </div>
         {restaurantOverview && (
-          <Link to={cuisine ? `/restauranter?cuisine=${cuisine}` : '/restauranter'} className={ui.linkAccent}>
+          <Link to={overviewPath} className={ui.linkAccent}>
             {texts.seeAll}
           </Link>
         )}
@@ -87,7 +91,7 @@ export default function LocalFavorites({ cuisine = '', query = '' }) {
 
       {status === 'ready' && restaurants.length > 0 && (
         <div className={styles.grid}>
-          {restaurants.map((restaurant) => (
+          {restaurants.slice(0, MAX_FAVORITES).map((restaurant) => (
             <Link
               key={restaurant.id}
               to={restaurantOverview ? `/restaurant/${restaurant.id}` : '/'}
@@ -106,6 +110,14 @@ export default function LocalFavorites({ cuisine = '', query = '' }) {
             </Link>
           ))}
         </div>
+      )}
+
+      {restaurantOverview && status === 'ready' && restaurants.length > 0 && (
+        <p className={styles.showMore}>
+          <Link to={overviewPath} className={cx(ui.btn, ui.btnOutline)}>
+            {texts.showMore}
+          </Link>
+        </p>
       )}
     </section>
   );

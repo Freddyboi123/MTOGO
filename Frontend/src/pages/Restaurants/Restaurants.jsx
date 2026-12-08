@@ -15,6 +15,7 @@ import { formatRating } from '../../components/RatingStars';
 import useFeatureFlag from '../../featureFlags/useFeatureFlag';
 
 const SEARCH_DELAY_MS = 250;
+const PAGE_SIZE = 9;
 
 const restaurantListTexts = {
   da: {
@@ -31,7 +32,11 @@ const restaurantListTexts = {
     away: 'km væk',
     rating: 'bedømmelse',
     ratings: 'bedømmelser',
-    noRatings: 'Ingen bedømmelser endnu'
+    noRatings: 'Ingen bedømmelser endnu',
+    previous: 'Forrige',
+    next: 'Næste',
+    page: 'Side',
+    of: 'af'
   },
   en: {
     eyebrow: 'All restaurants',
@@ -47,7 +52,11 @@ const restaurantListTexts = {
     away: 'km away',
     rating: 'rating',
     ratings: 'ratings',
-    noRatings: 'No ratings yet'
+    noRatings: 'No ratings yet',
+    previous: 'Previous',
+    next: 'Next',
+    page: 'Page',
+    of: 'of'
   }
 };
 
@@ -60,6 +69,7 @@ export default function Restaurants() {
   const [query, setQuery] = useState('');
   const [restaurants, setRestaurants] = useState([]);
   const [status, setStatus] = useState('loading');
+  const [page, setPage] = useState(1);
   const [ratings, setRatings] = useState(null);
   const ratingsEnabled = useFeatureFlag('ratings');
   const showRatings = ratingsEnabled && ratings !== null;
@@ -73,6 +83,7 @@ export default function Restaurants() {
         .then((data) => {
           if (cancelled) return;
           setRestaurants(data);
+          setPage(1);
           setStatus('ready');
         })
         .catch(() => !cancelled && setStatus('error'));
@@ -108,6 +119,8 @@ export default function Restaurants() {
   }
 
   const filtered = cuisine !== '' || query.trim() !== '';
+  const pageCount = Math.ceil(restaurants.length / PAGE_SIZE);
+  const pageRestaurants = restaurants.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <>
@@ -153,7 +166,7 @@ export default function Restaurants() {
 
           {status === 'ready' && restaurants.length > 0 && (
             <div className={styles.grid}>
-              {restaurants.map((restaurant) => (
+              {pageRestaurants.map((restaurant) => (
                 <Link
                   key={restaurant.id}
                   to={`/restaurant/${restaurant.id}`}
@@ -192,6 +205,30 @@ export default function Restaurants() {
                   </div>
                 </Link>
               ))}
+            </div>
+          )}
+
+          {status === 'ready' && pageCount > 1 && (
+            <div className={styles.pagination}>
+              <button
+                type="button"
+                className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                {texts.previous}
+              </button>
+              <span>
+                {texts.page} {page} {texts.of} {pageCount}
+              </span>
+              <button
+                type="button"
+                className={cx(ui.btn, ui.btnOutline, ui.btnSmall)}
+                disabled={page === pageCount}
+                onClick={() => setPage(page + 1)}
+              >
+                {texts.next}
+              </button>
             </div>
           )}
         </div>

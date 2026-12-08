@@ -80,6 +80,15 @@
   margin-top: 36px;
 }
 
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 36px;
+  font-size: 14px;
+}
+
 .near {
   margin-top: 16px;
   font-size: 14px;
